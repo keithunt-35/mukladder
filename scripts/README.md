@@ -15,7 +15,26 @@ Ports:
 - Functions `5001`
 - Storage `9199`
 
-## Seed sign-in users (recommended)
+## Seed official 13th MUK Ladder 2026 Season (Recommended for Live Demo)
+
+With emulators running:
+
+```bash
+node scripts/seed-real-mukladder-2026.js
+```
+
+Seeds all 25 official tournament players as of Week 10 Day 3 (11 November 2026),
+including Keith Tugume (#4), Louis Tayebwa (#1), Dean Kibirige (Admin), match histories,
+scores (2–22), and upcoming fixtures.
+
+Demo Logins:
+- **Ladder Admin:** `kibirigedean@yahoo.com` or `admin@mukladder.test` (password: `admin123`)
+- **Player (Keith Tugume #4):** `tugumekeith022@gmail.com` (password: `player123`)
+- **Player (Louis Tayebwa #1):** `tlruta@gmail.com` (password: `player123`)
+- **Treasurer:** `treasurer@mukladder.test` (password: `treasurer123`)
+- **Pending Joiner:** `pending@mukladder.test` (password: `player123`, MoMo Ref: `MTN-UG-9842103`)
+
+## Seed sign-in users (basic synthetic fallback)
 
 With emulators running:
 
@@ -47,6 +66,8 @@ node scripts/add-test-data.js
 emulator traffic at `10.0.2.2` (your Mac). Rebuild/restart the app after
 changing that flag.
 
-Physical phone: change `EmulatorConfig.host` to your Mac LAN IP.
+Physical phone: pass your Mac LAN IP at launch with
+`--dart-define=FIREBASE_EMULATOR_HOST=<mac-lan-address>`. The phone and Mac
+must share a network, and the emulator suite must listen on `0.0.0.0`.
 
 When done with local testing, set `useEmulator = false` again.
