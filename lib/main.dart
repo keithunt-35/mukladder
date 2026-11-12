@@ -15,7 +15,6 @@ Future<void> main() async {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
-      await FirebaseMessagingService().initialize();
       await setupEmulators();
     } on FirebaseException catch (error) {
       // Log the error but continue to allow the app to run in offline/demo mode
@@ -25,6 +24,12 @@ Future<void> main() async {
           context: ErrorDescription('Firebase initialization'),
         ),
       );
+    }
+
+    try {
+      await FirebaseMessagingService().initialize();
+    } catch (error) {
+      debugPrint('FCM initialization skipped in emulator/offline: $error');
     }
   }
   runApp(const ProviderScope(child: MukladderApp()));
