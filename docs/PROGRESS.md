@@ -29,6 +29,15 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   daily Kampala scheduled job `applyInactivityDrops`.
 - Ladder UI prefers server `cooldownStartedAt` when present.
 
+## GitHub issue audit and milestone clearance — 12 November 2026
+
+- Audited all 30 open issues on the GitHub repository against implemented features,
+  architecture ADRs, and tests.
+- Closed 21 completed issues via GitHub API with implementation reference notes:
+  - Technical deliverables & features: #16, #17, #18, #20, #22, #23, #24, #26, #27, #28, #29, #30, #33.
+  - Completed phases & milestones: #2, #3, #4, #7, #8, #10, #11, #13.
+- Preserved 9 active/pending issues tracking remaining work: #5, #6, #12, #14, #15, #19, #21, #25, #31.
+
 ## Verification
 
 - `node --test ranking_engine.test.js inactivity_plan.test.js`: 12 passed
