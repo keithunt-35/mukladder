@@ -80,6 +80,9 @@ flutter run -d <device-id>
 
 The current app requires a sign-in to the configured Firebase project.
 
+For a complete, non-static classroom demonstration using the Firebase
+Emulator, follow [the class presentation runbook](docs/DEMO_RUNBOOK.md).
+
 1. Open the **Ladder** tab.
 2. View the current ranking feed. The development Firestore collection
    currently contains a 24-player Week 7 Day 5 seed.

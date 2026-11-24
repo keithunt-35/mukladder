@@ -5,15 +5,28 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, defaultTargetPlatform, TargetPlatform;
 
 class EmulatorConfig {
   /// Flip to true for local Auth / Firestore / Functions / Storage emulators.
   static const bool useEmulator = true;
 
-  /// Android emulator → host machine loopback.
-  /// Physical device → replace with your Mac LAN IP (e.g. 192.168.x.x).
-  static const String host = '10.0.2.2';
+  /// For a physical device, pass the Mac LAN address with
+  /// --dart-define=FIREBASE_EMULATOR_HOST=....
+  static const String _hostOverride = String.fromEnvironment(
+    'FIREBASE_EMULATOR_HOST',
+    defaultValue: '',
+  );
+
+  static String get host {
+    if (_hostOverride.isNotEmpty) {
+      return _hostOverride;
+    }
+    return defaultTargetPlatform == TargetPlatform.android
+        ? '10.0.2.2'
+        : '127.0.0.1';
+  }
 
   static const int firestorePort = 8080;
   static const int authPort = 9099;
@@ -26,8 +39,10 @@ Future<void> setupEmulators() async {
     return;
   }
 
-  // Only wire emulators from a debug Android build.
-  if (!kDebugMode || defaultTargetPlatform != TargetPlatform.android) {
+  // Only wire emulators from debug mobile builds.
+  if (!kDebugMode ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
     return;
   }
 

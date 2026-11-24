@@ -29,7 +29,7 @@ are working:
 
 ```bash
 firebase emulators:start --project mukladder-4351c --host 0.0.0.0
-node scripts/seed-real-mukladder-2026.js
+node scripts/create-test-users.js
 ```
 
 The Emulator UI is [http://127.0.0.1:4000](http://127.0.0.1:4000). The script
@@ -38,13 +38,11 @@ existing Auth accounts are reused.
 
 Demo credentials:
 
-| Account | Email | Password | Details |
-| --- | --- | --- | --- |
-| Ladder Admin | `kibirigedean@yahoo.com` / `admin@mukladder.test` | `admin123` | Official Admin (Dean Kibirige) |
-| Player (Keith Tugume #4) | `tugumekeith022@gmail.com` | `player123` | Your official tournament profile |
-| Player (Louis Tayebwa #1) | `tlruta@gmail.com` | `player123` | Reigning ladder champion |
-| Pending applicant | `pending@mukladder.test` | `player123` | MoMo Ref: `MTN-UG-9842103` |
-| Treasurer | `treasurer@mukladder.test` | `treasurer123` | Financial role |
+| Account | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@mukladder.test` | `admin123` |
+| Player | `player1@mukladder.test` | `player123` |
+| Pending player | `pending@mukladder.test` | `player123` |
 
 These are emulator-only credentials. Do not use them against a production
 Firebase project.
@@ -57,8 +55,8 @@ For an Android emulator:
 flutter run -d <android-emulator-id>
 ```
 
-For the connected physical phone, find the Mac address and pass it at build
-time:
+For a connected physical phone, find the Mac address and pass it at build
+time. This is required for both Android and iPhone:
 
 ```bash
 ipconfig getifaddr en0
@@ -88,4 +86,3 @@ Do not present an unverified production database as a demo database. First
 repair the local Node/Firebase CLI installation or use another team computer,
 then run the emulator steps above. The app's current `useEmulator` setting is
 deliberate so demo activity cannot alter production data.
-

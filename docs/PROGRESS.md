@@ -44,6 +44,22 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - `dart analyze` on changed libraries: no issues
 - `flutter test test/domain_test.dart`: all passed
 
+## Class presentation preparation — 12 November 2026
+
+- Added a launch-time `FIREBASE_EMULATOR_HOST` override so the Android demo
+  can connect from either an emulator or a physical phone without source edits.
+- Added the non-static Firebase Emulator presentation runbook in
+  `docs/DEMO_RUNBOOK.md`.
+- The local Firebase CLI is currently blocked on this Mac because Node cannot
+  load the installed `simdjson` library; emulator startup and device smoke
+  testing still need to be completed after repairing that local toolchain.
+
+## iOS sign-in fix — 13 November 2026
+
+- Firebase initialization and emulator wiring now run on both Android and iOS.
+- iOS physical-device demos can use `FIREBASE_EMULATOR_HOST` to reach the Mac
+  on the local network instead of falling through to an unreachable backend.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
