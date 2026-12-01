@@ -7,14 +7,11 @@ confirmation, rankings) now run in Cloud Functions, push notifications are
 wired, and the main screens have been refined. What remains needs the
 project owner, the Ladder Admin, or a working emulator / Firebase project.
 
-## 1. Run locally on the Firebase Emulator (needs owner go-ahead)
+## 1. Try the app on the emulator
 
-- First `firebase emulators:start` downloads the emulator programs from
-  Google. Then seed with `node scripts/create-test-users.js`.
-- Smoke test on two accounts: challenge → accept → submit score on match
-  day → opponent confirms → ladder positions, movement arrows, cooldown,
-  notifications. Check a disputed score does **not** change rankings and a
-  late result is rejected.
+- Emulator smoke test passes (`node scripts/smoke-test-emulator.js`, 20
+  checks). Still to do: click through the same flow in the Android app
+  against the emulator, including the new ladder and challenge screens.
 
 ## 2. Add emulator-backed tests
 

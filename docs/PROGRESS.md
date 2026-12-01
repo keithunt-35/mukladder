@@ -113,12 +113,25 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Verification: `flutter analyze` clean, `flutter test` 53 passed,
   `npm test` 37 passed. Not yet run on a device, emulator or deployed project.
 
+## Emulator smoke test — 1 December 2026
+
+- Firebase Emulator Suite runs on this Mac (Firebase CLI 15.34.1, Node 22,
+  Java 26). The CLI's own emulator download kept being cut off; the files
+  were fetched with a resumable download and matched the published SHA-256
+  checksums.
+- Added `scripts/smoke-test-emulator.js`: 20 checks covering challenge
+  placement rules, the 8 p.m. result deadline, confirmation and ranking
+  change (#4 → #1 with `previousPosition`), winner cooldown, duplicate
+  confirmation, opponent notification, push trigger, and Firestore rules
+  denying direct challenge, result and push-token writes. Result: 20 passed.
+- Fixed the runbook: Firebase CLI 15 has no `--host` flag.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
   Rule 10 inactivity remains provisional pending Admin confirmation.
-- Functions / rules still need deploy to the selected Firebase project and a
-  live Android confirm → rank-change smoke test.
+- Functions / rules still need deploying to `mukladder-4351c`, then a smoke
+  test on real phones (the emulator smoke test passes).
 - Matches with no result after the 8 p.m. deadline, and walkovers
   (Rules 7–9), are not automated; the exact consequences need confirming.
 - Firestore rules and Cloud Functions have no emulator-backed tests yet.

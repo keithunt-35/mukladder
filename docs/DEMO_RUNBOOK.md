@@ -28,13 +28,22 @@ From the repository root, use a terminal where `node` and the Firebase CLI
 are working:
 
 ```bash
-firebase emulators:start --project mukladder-4351c --host 0.0.0.0
+firebase emulators:start --project mukladder-4351c
 node scripts/create-test-users.js
+node scripts/smoke-test-emulator.js
 ```
 
-The Emulator UI is [http://127.0.0.1:4000](http://127.0.0.1:4000). The script
-creates Auth accounts and matching Firestore profiles. It is safe to rerun;
-existing Auth accounts are reused.
+The Emulator UI is [http://127.0.0.1:4000](http://127.0.0.1:4000). The seed
+script creates Auth accounts and matching Firestore profiles. It is safe to
+rerun; existing Auth accounts are reused. The smoke test plays one full
+challenge → result → confirmation round on the seeded ladder and checks the
+server-side rejections and security rules; run it on a freshly seeded
+emulator, because it changes the ladder order.
+
+If the first start stalls or fails while "downloading" an emulator, the
+download was interrupted. Fetch the file shown in the message with a
+resumable download into `~/.cache/firebase/emulators/` (URLs and checksums
+are in the Firebase CLI's `downloadableEmulatorInfo.json`), then start again.
 
 Demo credentials:
 
@@ -64,9 +73,12 @@ flutter run -d RZCY22C507B \
   --dart-define=FIREBASE_EMULATOR_HOST=<mac-lan-address>
 ```
 
-The phone and Mac must be on the same Wi-Fi network. The emulator command must
-listen on `0.0.0.0`; otherwise the phone cannot reach Firestore, Auth or
-Functions.
+The phone and Mac must be on the same Wi-Fi network, and the emulators must
+listen on all interfaces; otherwise the phone cannot reach Firestore, Auth or
+Functions. Firebase CLI 15 has no `--host` flag: temporarily add
+`"host": "0.0.0.0"` to each emulator (`auth`, `functions`, `firestore`,
+`storage`) in `firebase.json`, and remove it after the demo so the emulators
+are not exposed on other networks.
 
 ## What to explain
 
