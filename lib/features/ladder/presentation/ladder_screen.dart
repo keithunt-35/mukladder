@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_brand.dart';
+import '../../../app/platform/device_actions.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/date_labels.dart';
 import '../../../app/presentation/empty_state.dart';
@@ -19,6 +20,7 @@ import '../../results/application/result_providers.dart';
 import '../../results/domain/match_result.dart';
 import '../application/ranking_providers.dart';
 import '../domain/ranking_entry.dart';
+import '../domain/standings_share_text.dart';
 
 class LadderScreen extends ConsumerWidget {
   const LadderScreen({super.key});
@@ -90,7 +92,23 @@ class LadderScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const AppBrandLockup(compact: true)),
+      appBar: AppBar(
+        title: const AppBrandLockup(compact: true),
+        actions: [
+          if (ranking?.asData?.value case final entries?
+              when entries.isNotEmpty)
+            IconButton(
+              tooltip: 'Share standings',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () => ref
+                  .read(deviceActionsProvider)
+                  .shareText(
+                    standingsShareText(entries, now: DateTime.now()),
+                    subject: 'MUK Tennis Ladder standings',
+                  ),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(

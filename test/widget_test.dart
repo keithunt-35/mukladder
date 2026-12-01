@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mukladder/app/app.dart';
+import 'package:mukladder/app/platform/device_actions.dart';
+import 'package:mukladder/features/challenges/domain/match_calendar_entry.dart';
 import 'package:mukladder/features/admin/presentation/admin_screen.dart';
 import 'package:mukladder/features/auth/presentation/auth_screen.dart';
 import 'package:mukladder/features/ladder/presentation/ladder_screen.dart';
@@ -532,6 +534,60 @@ void main() {
     expect(find.text('Confirmed'), findsOneWidget);
   });
 
+  testWidgets('shares the standings as text', (tester) async {
+    final actions = _FakeDeviceActions();
+    await tester.pumpWidget(_testApp(deviceActions: actions));
+    await tester.pumpAndSettle();
+    // The router is app-wide; earlier tests may leave another tab open.
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Share standings'));
+    await tester.pump();
+
+    expect(actions.sharedTexts, hasLength(1));
+    expect(
+      actions.sharedTexts.single,
+      startsWith('MUK Tennis Ladder standings'),
+    );
+    expect(actions.sharedTexts.single, contains('1. '));
+  });
+
+  testWidgets('adds an accepted match to the calendar', (tester) async {
+    final actions = _FakeDeviceActions();
+    await tester.pumpWidget(
+      _testApp(
+        challenges: [
+          Challenge(
+            id: 'challenge-dated',
+            challengerId: 'demo-player-1',
+            challengedId: 'player-2',
+            type: ChallengeType.normal,
+            status: ChallengeStatus.accepted,
+            createdAt: DateTime.now(),
+            proposedDate: DateTime.now().add(const Duration(days: 2)),
+          ),
+        ],
+        deviceActions: actions,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Challenges').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add to calendar'));
+    await tester.pump();
+
+    expect(actions.calendarEntries, hasLength(1));
+    expect(
+      actions.calendarEntries.single.title,
+      startsWith('Tennis ladder match vs'),
+    );
+
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('opens the role-protected admin overview', (tester) async {
     await tester.pumpWidget(
       _testApp(
@@ -663,6 +719,7 @@ Widget _testApp({
   List<AppNotification> adminNotifications = const [],
   MembershipApplicationRepository? membershipRepository,
   List<PlayerMatchHistoryEntry> matchHistory = const [],
+  DeviceActions? deviceActions,
 }) {
   final challengeRepo =
       challengeRepository ??
@@ -688,6 +745,9 @@ Widget _testApp({
         ),
       ),
       authServiceProvider.overrideWith((ref) => DemoAuthService()),
+      deviceActionsProvider.overrideWithValue(
+        deviceActions ?? _FakeDeviceActions(),
+      ),
       rankingProvider.overrideWith(
         (ref) =>
             rankingStream ??
@@ -906,3 +966,32 @@ final _acceptedChallenge = Challenge(
   status: ChallengeStatus.accepted,
   createdAt: DateTime.now(),
 );
+
+class _FakeDeviceActions extends DeviceActions {
+  _FakeDeviceActions();
+
+  final sharedTexts = <String>[];
+  final calendarEntries = <MatchCalendarEntry>[];
+  final sharedFiles = <String>[];
+
+  @override
+  Future<bool> addToCalendar(MatchCalendarEntry entry) async {
+    calendarEntries.add(entry);
+    return true;
+  }
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async {
+    sharedTexts.add(text);
+  }
+
+  @override
+  Future<void> shareFile({
+    required List<int> bytes,
+    required String fileName,
+    required String mimeType,
+    String? subject,
+  }) async {
+    sharedFiles.add(fileName);
+  }
+}

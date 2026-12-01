@@ -216,3 +216,21 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Trade-offs:** Running the tests needs Java and the Firestore and Storage
   emulator downloads (free but not open source); CI downloads them on each
   run.
+
+## ADR-014 — Device integrations: share_plus and add_2_calendar
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** Players asked to share the standings (mostly to WhatsApp) and
+  to put accepted matches in their phone calendar.
+- **Decision:** Add `share_plus` (BSD-3-Clause, Flutter Community) for the
+  system share sheet and `add_2_calendar` (MIT) to open the phone's calendar
+  app with the match filled in. Both sit behind `DeviceActions`
+  (`lib/app/platform/device_actions.dart`) so widget tests replace them.
+  The calendar event is all-day on the match date because the app records
+  a match day, not a start time. No calendar permission is requested: the
+  user confirms the event in their own calendar app. Android declares the
+  `INSERT` calendar intent in `<queries>`; iOS has calendar usage strings.
+- **Reason:** Free and open-source, widely used, no backend changes, no
+  personal data leaves the phone except what the user chooses to share.
+- **Trade-offs:** Two more plugins to keep updated.

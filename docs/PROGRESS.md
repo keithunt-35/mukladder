@@ -142,6 +142,15 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   (3.50.1) while development uses 3.47.7, where analyze is clean (also
   verified on a fresh clone). CI is now pinned to 3.47.7.
 
+## Calendar export and shared standings — 1 December 2026
+
+- Accepted challenges with a match date show **Add to calendar**, which opens
+  the phone's calendar with an all-day event (ADR-014).
+- The Ladder app bar has **Share standings**: the top 10 with recent
+  movement, as plain text through the share sheet.
+- Pure Dart builders `MatchCalendarEntry` and `standingsShareText` with unit
+  tests, plus widget tests through a fake `DeviceActions`.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_brand.dart';
+import '../../../app/platform/device_actions.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/date_labels.dart';
 import '../../../app/presentation/empty_state.dart';
@@ -22,6 +23,7 @@ import '../../results/domain/match_result.dart';
 import '../../results/domain/match_score.dart';
 import '../application/challenge_providers.dart';
 import '../domain/challenge.dart';
+import '../domain/match_calendar_entry.dart';
 import 'challenge_sections.dart';
 
 class ChallengesScreen extends ConsumerWidget {
@@ -167,6 +169,8 @@ class ChallengesScreen extends ConsumerWidget {
                             user.id,
                             response,
                           ),
+                          onAddToCalendar: (entry) =>
+                              _addToCalendar(context, ref, entry),
                         ),
                       ),
                   ],
@@ -215,6 +219,25 @@ class ChallengesScreen extends ConsumerWidget {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error.message)));
       }
+    }
+  }
+
+  Future<void> _addToCalendar(
+    BuildContext context,
+    WidgetRef ref,
+    MatchCalendarEntry entry,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var added = false;
+    try {
+      added = await ref.read(deviceActionsProvider).addToCalendar(entry);
+    } on Exception {
+      added = false;
+    }
+    if (!added) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No calendar app could take this match.')),
+      );
     }
   }
 
@@ -359,6 +382,7 @@ class _ChallengeCard extends StatelessWidget {
     required this.onSubmitResult,
     required this.onTransitionResult,
     required this.onRespond,
+    required this.onAddToCalendar,
   });
 
   final Challenge challenge;
@@ -370,6 +394,7 @@ class _ChallengeCard extends StatelessWidget {
   final void Function(MatchResult result, ResultStatus status)
   onTransitionResult;
   final ValueChanged<ChallengeStatus> onRespond;
+  final ValueChanged<MatchCalendarEntry> onAddToCalendar;
 
   @override
   Widget build(BuildContext context) {
@@ -408,7 +433,18 @@ class _ChallengeCard extends StatelessWidget {
         _InfoLine(icon: Icons.schedule, text: deadline, highlight: true),
     ];
 
-    final actions = _actions();
+    final calendarEntry = result == null
+        ? MatchCalendarEntry.forChallenge(challenge, opponentName: opponentName)
+        : null;
+    final actions = [
+      if (calendarEntry != null)
+        TextButton.icon(
+          onPressed: () => onAddToCalendar(calendarEntry),
+          icon: const Icon(Icons.event_available_outlined),
+          label: const Text('Add to calendar'),
+        ),
+      ..._actions(),
+    ];
 
     return Card(
       margin: EdgeInsets.zero,
