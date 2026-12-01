@@ -8,7 +8,7 @@ core features.
 
 ## 1. Deploy and smoke-test the ranking path (highest priority)
 
-- Deploy Cloud Functions (`confirmMatchResult`, membership/points functions,
+- Deploy Cloud Functions (`createChallenge`, `confirmMatchResult`, membership/points functions,
   `applyInactivityDrops`) and updated `firestore.rules` to `mukladder-4351c`.
 - On two Android accounts: place Normal challenge → accept → submit score →
   opponent confirms → verify ladder positions, winner cooldown stamp, audit

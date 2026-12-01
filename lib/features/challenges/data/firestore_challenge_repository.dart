@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/challenge.dart';
@@ -6,10 +7,14 @@ import '../domain/challenge_rules.dart';
 import 'challenge_repository.dart';
 
 class FirestoreChallengeRepository implements ChallengeRepository {
-  FirestoreChallengeRepository({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirestoreChallengeRepository({
+    FirebaseFirestore? firestore,
+    FirebaseFunctions? functions,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _functions = functions ?? FirebaseFunctions.instance;
 
   final FirebaseFirestore _firestore;
+  final FirebaseFunctions _functions;
 
   @override
   Future<List<Challenge>> getChallenges() async {
@@ -75,18 +80,9 @@ class FirestoreChallengeRepository implements ChallengeRepository {
       );
     }
     return _create(
-      challengerId: challengerId,
       challengedId: challengedId,
       type: ChallengeType.normal,
-      createdAt: createdAt,
       proposedDate: proposedDate,
-      extra: {
-        'challengerPosition': challengerPosition,
-        'challengedPosition': challengedPosition,
-        'cooldownStartedAt': cooldownStartedAt == null
-            ? null
-            : Timestamp.fromDate(cooldownStartedAt),
-      },
     );
   }
 
@@ -102,35 +98,41 @@ class FirestoreChallengeRepository implements ChallengeRepository {
       proposedDate: proposedDate,
     );
     return _create(
-      challengerId: challengerId,
       challengedId: challengedId,
       type: ChallengeType.god,
-      createdAt: createdAt,
       proposedDate: proposedDate,
     );
   }
 
+  /// Places the challenge through the trusted `createChallenge` Cloud
+  /// Function, which re-validates the ladder rules against server time and
+  /// current rankings. The local checks above only give faster feedback.
   Future<Challenge> _create({
-    required String challengerId,
     required String challengedId,
     required ChallengeType type,
-    required DateTime createdAt,
     required DateTime? proposedDate,
-    Map<String, Object?> extra = const {},
   }) async {
-    final reference = _firestore.collection('challenges').doc();
-    await reference.set({
-      'challengerId': challengerId,
-      'challengedId': challengedId,
-      'type': type.name,
-      'status': ChallengeStatus.pending.name,
-      'createdAt': FieldValue.serverTimestamp(),
-      'proposedDate': proposedDate == null
-          ? null
-          : Timestamp.fromDate(proposedDate),
-      ...extra,
-    });
-    return getChallenge(reference.id);
+    if (proposedDate == null) {
+      throw ArgumentError('A challenge must include a proposed match date.');
+    }
+    final Object? data;
+    try {
+      final response = await _functions
+          .httpsCallable('createChallenge')
+          .call<Object?>({
+            'challengedId': challengedId,
+            'type': type.name,
+            'proposedDate': proposedDate.toUtc().toIso8601String(),
+          });
+      data = response.data;
+    } on FirebaseFunctionsException catch (error) {
+      throw StateError(error.message ?? 'The challenge could not be placed.');
+    }
+    final challengeId = data is Map ? data['challengeId'] : null;
+    if (challengeId is! String || challengeId.isEmpty) {
+      throw StateError('The challenge could not be placed.');
+    }
+    return getChallenge(challengeId);
   }
 
   @override

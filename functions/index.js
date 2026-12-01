@@ -18,6 +18,10 @@ const {
 const {
   calculateInactivityDrops,
 } = require('./inactivity_plan');
+const {
+  ChallengeEligibilityError,
+  validateChallengePlacement,
+} = require('./challenge_eligibility');
 
 initializeApp();
 const firestore = getFirestore();
@@ -575,6 +579,109 @@ function rankingPlayerId(document) {
     ? data.playerId
     : document.id;
 }
+
+function isApprovedUserProfile(data) {
+  if (!data) {
+    return false;
+  }
+  return data.registrationStatus === undefined ||
+    data.registrationStatus === 'approved';
+}
+
+function toDateOrNull(value) {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value.toDate === 'function') {
+    return value.toDate();
+  }
+  if (value instanceof Date) {
+    return value;
+  }
+  return null;
+}
+
+// Trusted challenge placement. Clients may not create challenge documents
+// directly; this function re-checks the ladder rules against server time and
+// the current rankings before writing.
+exports.createChallenge = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to place a challenge.');
+  }
+
+  const { challengedId, type, proposedDate } = request.data ?? {};
+  if (typeof challengedId !== 'string' || challengedId.trim().length === 0) {
+    throw new HttpsError('invalid-argument', 'Choose a player to challenge.');
+  }
+  if (type !== 'normal' && type !== 'god') {
+    throw new HttpsError('invalid-argument', 'Unknown challenge type.');
+  }
+  const proposed = new Date(proposedDate);
+  if (typeof proposedDate !== 'string' || Number.isNaN(proposed.getTime())) {
+    throw new HttpsError('invalid-argument', 'Choose a valid match date.');
+  }
+
+  const challengerId = request.auth.uid;
+  const challengeReference = firestore.collection('challenges').doc();
+
+  return firestore.runTransaction(async (transaction) => {
+    const [userSnapshot, challengerSnapshot, rankingsSnapshot] =
+      await Promise.all([
+        transaction.get(firestore.collection('users').doc(challengerId)),
+        transaction.get(firestore.collection('players').doc(challengerId)),
+        transaction.get(firestore.collection('rankings')),
+      ]);
+
+    if (!isApprovedUserProfile(userSnapshot.data())) {
+      throw new HttpsError(
+        'permission-denied',
+        'Only approved ladder members can place challenges.',
+      );
+    }
+
+    const currentPositions = {};
+    for (const doc of rankingsSnapshot.docs) {
+      const position = doc.data().position;
+      if (Number.isInteger(position)) {
+        currentPositions[rankingPlayerId(doc)] = position;
+      }
+    }
+
+    const requestedAt = new Date();
+    let positions;
+    try {
+      positions = validateChallengePlacement({
+        type,
+        challengerId,
+        challengedId,
+        currentPositions,
+        requestedAt,
+        proposedDate: proposed,
+        cooldownStartedAt: toDateOrNull(
+          challengerSnapshot.data()?.cooldownStartedAt,
+        ),
+      });
+    } catch (error) {
+      if (error instanceof ChallengeEligibilityError) {
+        throw new HttpsError('failed-precondition', error.message);
+      }
+      throw error;
+    }
+
+    transaction.create(challengeReference, {
+      challengerId,
+      challengedId,
+      type,
+      status: 'pending',
+      createdAt: FieldValue.serverTimestamp(),
+      proposedDate: proposed,
+      challengerPosition: positions.challengerPosition,
+      challengedPosition: positions.challengedPosition,
+    });
+
+    return { challengeId: challengeReference.id };
+  });
+});
 
 exports.confirmMatchResult = onCall(async (request) => {
   if (!request.auth) {

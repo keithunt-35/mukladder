@@ -80,6 +80,21 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Project direction: keep Firebase for now; prefer free and open-source
   tools for everything else (recorded in ADR-012).
 
+## Server-side challenge eligibility — 1 December 2026
+
+- Added `functions/challenge_eligibility.js` (pure, 9 Node tests) mirroring
+  `ChallengeRules`: four-positions-above limit for Normal challenges,
+  6 a.m.–8 p.m. Kampala placement window, 1–3 day scheduling and the
+  two-day winner cooldown.
+- Added the `createChallenge` callable: checks approved membership, reads
+  rankings and the challenger's cooldown in a transaction, uses server time,
+  and writes the challenge.
+- `FirestoreChallengeRepository` now places challenges through the callable;
+  local checks remain for instant feedback.
+- `firestore.rules`: client challenge creation is now denied.
+- Verification: `flutter analyze` clean, `flutter test` 46 passed,
+  `npm test` 31 passed. Not yet run against the emulator or deployed.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
