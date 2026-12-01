@@ -9,6 +9,7 @@ import '../../../app/presentation/status_chip.dart';
 import '../../../app/presentation/status_labels.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
+import '../../exports/presentation/export_menu.dart';
 import '../../ladder/application/ranking_providers.dart';
 
 class TreasurerScreen extends ConsumerWidget {
@@ -26,7 +27,12 @@ class TreasurerScreen extends ConsumerWidget {
 
     final ranking = ref.watch(rankingProvider);
     return Scaffold(
-      appBar: AppBar(title: const AppBrandLockup(compact: true)),
+      appBar: AppBar(
+        title: const AppBrandLockup(compact: true),
+        actions: const [
+          ExportMenuButton(kinds: [ExportKind.standings]),
+        ],
+      ),
       body: ranking.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => Center(

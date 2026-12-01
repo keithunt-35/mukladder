@@ -10,6 +10,7 @@ import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
+import '../../exports/presentation/export_menu.dart';
 import '../../players/presentation/player_avatar.dart';
 import '../application/admin_notification_providers.dart';
 import '../application/admin_overview_provider.dart';
@@ -38,6 +39,7 @@ class AdminScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const AppBrandLockup(compact: true),
         actions: [
+          const ExportMenuButton(),
           IconButton(
             tooltip: 'Refresh admin overview',
             onPressed: () => ref.invalidate(adminOverviewProvider),
@@ -87,29 +89,47 @@ class AdminScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             const _PendingRegistrationQueue(),
             const SizedBox(height: 12),
-            AdminSummaryCard(
-              title: 'Active players',
-              subtitle: '${data.totalPlayers} registered players',
-              icon: Icons.groups_2_outlined,
-              value: '${data.activePlayers}',
-            ),
-            AdminSummaryCard(
-              title: 'Pending challenges',
-              subtitle: 'Awaiting a player response',
-              icon: Icons.sports_tennis_outlined,
-              value: '${data.pendingChallenges}',
-            ),
-            AdminSummaryCard(
-              title: 'Results to review',
-              subtitle: 'Submitted or disputed results',
-              icon: Icons.fact_check_outlined,
-              value: '${data.unresolvedResults}',
-            ),
-            AdminSummaryCard(
-              title: 'Audit events',
-              subtitle: 'Recorded tournament activity',
-              icon: Icons.history,
-              value: '${data.auditEvents}',
+            AdminStatGrid(
+              stats: [
+                AdminStat(
+                  title: 'Active players',
+                  value: '${data.activePlayers}',
+                  caption: 'of ${data.totalPlayers} registered',
+                  icon: Icons.groups_2_outlined,
+                ),
+                AdminStat(
+                  title: 'Payments to verify',
+                  value: '${data.paymentsToVerify}',
+                  caption: 'Reported by players',
+                  icon: Icons.payments_outlined,
+                  needsAttention: data.paymentsToVerify > 0,
+                ),
+                AdminStat(
+                  title: 'Results to review',
+                  value: '${data.unresolvedResults}',
+                  caption: 'Submitted or disputed',
+                  icon: Icons.fact_check_outlined,
+                  needsAttention: data.unresolvedResults > 0,
+                ),
+                AdminStat(
+                  title: 'Pending challenges',
+                  value: '${data.pendingChallenges}',
+                  caption: 'Awaiting a reply',
+                  icon: Icons.sports_tennis_outlined,
+                ),
+                AdminStat(
+                  title: 'Matches this week',
+                  value: '${data.matchesThisWeek}',
+                  caption: 'Completed in 7 days',
+                  icon: Icons.emoji_events_outlined,
+                ),
+                AdminStat(
+                  title: 'Audit events',
+                  value: '${data.auditEvents}',
+                  caption: 'Recorded activity',
+                  icon: Icons.history,
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             const _AdminPlayerPointsSection(),

@@ -667,6 +667,8 @@ void main() {
           pendingChallenges: 3,
           unresolvedResults: 1,
           auditEvents: 8,
+          paymentsToVerify: 2,
+          matchesThisWeek: 5,
         ),
         playerPoints: const [
           AdminPlayerPoints(
@@ -740,6 +742,10 @@ void main() {
       scrollable: adminScrollable,
     );
     expect(find.text('22'), findsOneWidget);
+    expect(find.text('of 24 registered'), findsOneWidget);
+    expect(find.text('Payments to verify'), findsOneWidget);
+    expect(find.text('Matches this week'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Pending challenges'),
       300,

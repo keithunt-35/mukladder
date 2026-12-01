@@ -275,3 +275,22 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   deadline itself is unchanged.
 - **Trade-offs:** Cloud Scheduler is needed for the three jobs once
   deployed. Reminder times are fixed in code until the Admin confirms them.
+
+## ADR-017 — Spreadsheet (CSV) exports without a new dependency
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** The Admin and Treasurer need records outside the app (for the
+  report, meetings and bookkeeping).
+- **Decision:** Build CSV files in pure Dart (`features/exports/domain`):
+  RFC 4180 quoting, CRLF line endings, UTF-8 with BOM, and an apostrophe
+  before cells starting with `= + - @` so spreadsheets never run them as
+  formulas. Share them through the existing `share_plus` share sheet. The
+  Admin can export standings, members and payments, and matches and
+  results; the Treasurer can export standings with payment status. The
+  data comes from reads the security rules already allow for that role.
+- **Reason:** CSV is a simple open format that opens in LibreOffice, Google
+  Sheets and Excel; a few lines of code avoid another package.
+- **Trade-offs:** The members export contains emails and payment
+  references; once shared, the file is outside the app's access controls.
+  The export menu is shown only on the Admin and Treasurer screens.

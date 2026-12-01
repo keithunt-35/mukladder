@@ -54,7 +54,6 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
 
 - Bundled open-source typeface (for example Inter, SIL OFL) — needs an ADR
   and the font files added as assets.
-- Friendly dates in profile match history; Admin dashboard stat tiles.
 
 ## Registration / membership notes (unchanged)
 

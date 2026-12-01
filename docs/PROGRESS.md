@@ -174,6 +174,17 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   tests, 3 new smoke checks (24/24 pass). The scheduled jobs are covered by
   unit tests only; the emulator does not run schedules.
 
+## Spreadsheet exports and Admin dashboard tiles — 1 December 2026
+
+- Admin app bar **Export to spreadsheet**: standings, members and payments,
+  matches and results (CSV via the share sheet). Treasurer can export the
+  standings with payment status (ADR-017).
+- Admin dashboard counts are now a grid of tiles with two new counts:
+  **Payments to verify** and **Matches this week**; tiles needing action are
+  highlighted. One column at large text sizes.
+- Tests: CSV encoding (quoting, formula guard, BOM), the three builders and
+  the export menu; 80 Flutter tests pass.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
