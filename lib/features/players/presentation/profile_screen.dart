@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
+import '../../../app/presentation/date_labels.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../../notifications/application/notification_providers.dart';
@@ -16,6 +17,7 @@ import '../../results/application/result_providers.dart';
 import '../../results/domain/player_match_history_entry.dart';
 import '../data/firebase_profile_photo_repository.dart';
 import 'player_avatar.dart';
+import 'player_insights.dart';
 
 String profilePhotoError(FirebaseException error) {
   if (error.plugin == 'cloud_firestore') {
@@ -72,6 +74,12 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(user.role.label, textAlign: TextAlign.center),
           const SizedBox(height: 24),
+          if (user.role == AppRole.player && user.registrationApproved) ...[
+            PlayerStatsSection(userId: user.id),
+            const SizedBox(height: 24),
+            RankingHistoryCard(userId: user.id),
+            const SizedBox(height: 24),
+          ],
           _PlayerMatchHistorySection(userId: user.id),
           const SizedBox(height: 12),
           const Card(
@@ -169,14 +177,19 @@ class _MatchHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = entry.playedAt.toLocal();
-    final dateLabel = '${date.day}/${date.month}/${date.year}';
+    final dateLabel = friendlyDay(entry.playedAt);
+    final outcome = switch (entry.viewerWon) {
+      true => 'Won · ',
+      false => 'Lost · ',
+      null => '',
+    };
     return Card(
       child: ListTile(
         leading: const Icon(Icons.sports_tennis_outlined),
         title: Text('vs ${entry.opponentName}'),
         subtitle: Text(
-          'Score: ${entry.score} · ${entry.statusLabel} · $dateLabel',
+          '${outcome}Score: ${entry.score} · ${entry.statusLabel} · '
+          '$dateLabel',
         ),
         isThreeLine: true,
         trailing: Text(

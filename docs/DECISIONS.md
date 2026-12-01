@@ -234,3 +234,22 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Reason:** Free and open-source, widely used, no backend changes, no
   personal data leaves the phone except what the user chooses to share.
 - **Trade-offs:** Two more plugins to keep updated.
+
+## ADR-015 — Player record and ranking history chart (fl_chart)
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** Players could see a list of their matches but not their
+  record, their results against each opponent, or how their position has
+  changed over time. The server kept only the latest position.
+- **Decision:** Compute played / won / lost / streak and head-to-head in pure
+  Dart (`PlayerStats`) from confirmed results only, using the server's
+  `winnerId` (or, for older results, the challenger-first score). Add a
+  server-only `players/{id}/rankingHistory` subcollection written in the same
+  transaction as every ranking change, and draw it with `fl_chart` (MIT) as
+  a step line with #1 at the top.
+- **Reason:** Reuses existing data; the history is append-only and written
+  only by trusted code, so it stays auditable. fl_chart is free, open source
+  and widely used.
+- **Trade-offs:** History starts from this change; earlier moves are not
+  back-filled. One extra document write per changed position.

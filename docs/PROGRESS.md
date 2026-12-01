@@ -151,6 +151,17 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Pure Dart builders `MatchCalendarEntry` and `standingsShareText` with unit
   tests, plus widget tests through a fake `DeviceActions`.
 
+## Player record and ranking history — 1 December 2026
+
+- Profile shows **Your record** (played, won, lost, streak, win rate) and
+  head-to-head against each opponent, from confirmed results only.
+- Cloud Functions append `players/{id}/rankingHistory` entries on join,
+  new-player placement, confirmed match and inactivity drops; the profile
+  draws them as a **Ranking history** chart (fl_chart, ADR-015).
+- Match history uses friendly dates and shows Won / Lost.
+- Tests: PlayerStats, timeline and widget tests; 2 new rules tests (37
+  pass); smoke test gained a history check (21/21 pass).
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

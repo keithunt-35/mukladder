@@ -9,6 +9,8 @@ class PlayerMatchHistoryEntry {
     required this.status,
     required this.challengeType,
     required this.playedAt,
+    this.opponentId,
+    this.viewerWon,
   });
 
   final String challengeId;
@@ -17,6 +19,10 @@ class PlayerMatchHistoryEntry {
   final ResultStatus status;
   final ChallengeType challengeType;
   final DateTime playedAt;
+  final String? opponentId;
+
+  /// Whether the profile owner won; null when unknown or not yet decided.
+  final bool? viewerWon;
 
   String get statusLabel => switch (status) {
     ResultStatus.submitted => 'Awaiting confirmation',

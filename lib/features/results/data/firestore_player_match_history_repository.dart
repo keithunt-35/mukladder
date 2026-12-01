@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../challenges/domain/challenge.dart';
 import '../domain/match_result.dart';
+import '../domain/match_score.dart';
 import '../domain/player_match_history_entry.dart';
 
 class FirestorePlayerMatchHistoryRepository {
@@ -58,11 +59,21 @@ class FirestorePlayerMatchHistoryRepository {
         }
 
         final result = resultSnapshot.docs.first.data();
+        final status = ResultStatus.values.byName(result['status'] as String);
+        final score = result['score'] as String;
         return PlayerMatchHistoryEntry(
+          opponentId: opponentId,
+          viewerWon: _viewerWon(
+            status: status,
+            winnerId: result['winnerId'] as String?,
+            score: score,
+            userId: userId,
+            viewerWasChallenger: challengerId == userId,
+          ),
           challengeId: document.id,
           opponentName: playerNamesById[opponentId] ?? 'Opponent',
-          score: result['score'] as String,
-          status: ResultStatus.values.byName(result['status'] as String),
+          score: score,
+          status: status,
           challengeType: ChallengeType.values.byName(
             challenge['type'] as String,
           ),
@@ -77,6 +88,28 @@ class FirestorePlayerMatchHistoryRepository {
 
     return entries.whereType<PlayerMatchHistoryEntry>().toList()
       ..sort((first, second) => second.playedAt.compareTo(first.playedAt));
+  }
+
+  bool? _viewerWon({
+    required ResultStatus status,
+    required String? winnerId,
+    required String score,
+    required String userId,
+    required bool viewerWasChallenger,
+  }) {
+    if (status != ResultStatus.confirmed) {
+      return null;
+    }
+    if (winnerId != null) {
+      return winnerId == userId;
+    }
+    // Older confirmed results without winnerId: the score lists the
+    // challenger's games first.
+    try {
+      return MatchScore.challengerWon(score) == viewerWasChallenger;
+    } on FormatException {
+      return null;
+    }
   }
 
   DateTime? _dateFrom(Object? value) => value is Timestamp

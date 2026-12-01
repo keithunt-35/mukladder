@@ -109,6 +109,12 @@ service cloud.firestore {
       }
     }
 
+    // Position changes written by Cloud Functions; read-only for members.
+    match /players/{playerId}/rankingHistory/{entryId} {
+      allow read: if isAdmin() || isApprovedMember(request.auth.uid);
+      allow write: if false;
+    }
+
     match /players/{playerId} {
       allow read: if isAdmin()
         || isSelf(resource.data.userId)

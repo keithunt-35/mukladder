@@ -31,6 +31,23 @@ const { buildPushMessage, tokensToRemove } = require('./push_delivery');
 initializeApp();
 const firestore = getFirestore();
 
+// Appends one entry to players/{playerId}/rankingHistory so players can see
+// how their position changed over time. Server-only (clients cannot write).
+function recordRankingHistory(transaction, playerId, entry) {
+  const reference = firestore
+    .collection('players')
+    .doc(playerId)
+    .collection('rankingHistory')
+    .doc();
+  transaction.create(reference, {
+    position: entry.position,
+    previousPosition: entry.previousPosition ?? null,
+    reason: entry.reason,
+    sourceId: entry.sourceId ?? null,
+    effectiveAt: FieldValue.serverTimestamp(),
+  });
+}
+
 function addAdminNotifications(transaction, adminSnapshot, notification) {
   if (adminSnapshot.empty) {
     throw new HttpsError(
@@ -179,6 +196,12 @@ exports.approvePlayerRegistration = onCall(async (request) => {
       const nextPosition = plannedPositions[document.id];
       if (nextPosition !== document.data().position) {
         transaction.update(document.ref, { position: nextPosition });
+        recordRankingHistory(transaction, rankingPlayerId(document), {
+          position: nextPosition,
+          previousPosition: document.data().position,
+          reason: 'newPlayerPlaced',
+          sourceId: userId,
+        });
       }
     }
 
@@ -189,6 +212,11 @@ exports.approvePlayerRegistration = onCall(async (request) => {
       effectiveAt: FieldValue.serverTimestamp(),
       sourceResultId: null,
       version: 1,
+    });
+    recordRankingHistory(transaction, userId, {
+      position: assignedPosition,
+      reason: 'joined',
+      sourceId: userId,
     });
     transaction.update(userReference, {
       registrationStatus: 'approved',
@@ -941,6 +969,12 @@ exports.confirmMatchResult = onCall(async (request) => {
         sourceResultId: resultId,
         version: (Number.isInteger(previous.version) ? previous.version : 0) + 1,
       });
+      recordRankingHistory(transaction, playerId, {
+        position: nextPos,
+        previousPosition: previous.position,
+        reason: 'match',
+        sourceId: resultId,
+      });
     }
 
     const challengerPlayerReference = firestore
@@ -1119,6 +1153,11 @@ exports.applyInactivityDrops = onSchedule(
           effectiveAt: FieldValue.serverTimestamp(),
           sourceResultId: null,
           version: (Number.isInteger(previous.version) ? previous.version : 0) + 1,
+        });
+        recordRankingHistory(transaction, playerId, {
+          position: nextPos,
+          previousPosition: previous.position,
+          reason: 'inactivity',
         });
       }
 

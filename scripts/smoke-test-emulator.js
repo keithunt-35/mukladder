@@ -156,6 +156,11 @@ async function positions() {
   check('ranking records previousPosition', after[p4.uid].previousPosition === before[p4.uid].position);
   const winner = (await db.collection('players').doc(p4.uid).get()).data();
   check('winner cooldown stamped', !!winner.cooldownStartedAt);
+  const history = await db.collection('players').doc(p4.uid)
+    .collection('rankingHistory').where('sourceId', '==', resultId).get();
+  check('ranking history records the move',
+    history.docs.some((d) => d.data().reason === 'match'
+      && d.data().position === after[p4.uid].position));
 
   const again = await call(p1, 'confirmMatchResult', { resultId });
   check('confirming twice is harmless', again.result?.duplicate === true, JSON.stringify(again.error ?? again.result));

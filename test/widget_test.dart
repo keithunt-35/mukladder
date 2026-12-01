@@ -7,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mukladder/app/app.dart';
+import 'package:mukladder/app/presentation/date_labels.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:mukladder/features/players/application/ranking_history_providers.dart';
+import 'package:mukladder/features/players/domain/ranking_history_point.dart';
 import 'package:mukladder/app/platform/device_actions.dart';
 import 'package:mukladder/features/challenges/domain/match_calendar_entry.dart';
 import 'package:mukladder/features/admin/presentation/admin_screen.dart';
@@ -412,6 +416,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tugume Keith'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Signed in with your MUKLadder account.'),
+      200,
+    );
     expect(find.text('Signed in with your MUKLadder account.'), findsOneWidget);
   });
 
@@ -462,12 +470,73 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('vs Opponent'), 200);
     expect(find.text('Match history'), findsOneWidget);
     expect(find.text('vs Opponent'), findsOneWidget);
     expect(
-      find.text('Score: 6-4, 6-3 · Confirmed · 4/11/2026'),
+      find.text(
+        'Score: 6-4, 6-3 · Confirmed · ${friendlyDay(DateTime(2026, 11, 4))}',
+      ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('shows the player record, head-to-head and ranking chart', (
+    tester,
+  ) async {
+    PlayerMatchHistoryEntry match(String id, bool won, DateTime at) =>
+        PlayerMatchHistoryEntry(
+          challengeId: id,
+          opponentId: 'player-2',
+          opponentName: 'Ahimbisibwe Kevin',
+          score: won ? '6-4, 6-3' : '3-6, 4-6',
+          status: ResultStatus.confirmed,
+          challengeType: ChallengeType.normal,
+          playedAt: at,
+          viewerWon: won,
+        );
+    await tester.pumpWidget(
+      _testApp(
+        matchHistory: [
+          match('m1', false, DateTime(2026, 11, 1)),
+          match('m2', true, DateTime(2026, 11, 8)),
+          match('m3', true, DateTime(2026, 11, 15)),
+        ],
+        rankingHistory: [
+          RankingHistoryPoint(
+            position: 5,
+            reason: RankingChangeReason.joined,
+            at: DateTime(2026, 10, 20),
+          ),
+          RankingHistoryPoint(
+            position: 3,
+            previousPosition: 5,
+            reason: RankingChangeReason.match,
+            at: DateTime(2026, 11, 15),
+          ),
+        ],
+      ),
+    );
+    final semantics = tester.ensureSemantics();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your record'), findsOneWidget);
+    final record = tester.getSemantics(find.text('Played')).label;
+    expect(record, contains('Played: 3'));
+    expect(record, contains('Won: 2'));
+    expect(record, contains('Lost: 1'));
+    expect(record, contains('Streak: W2'));
+    expect(find.text('Win rate 67% from confirmed matches.'), findsOneWidget);
+    expect(find.text('2–1'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byType(LineChart), 200);
+    expect(find.text('Ranking history'), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
+    semantics.dispose();
+
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('accepts an incoming challenge', (tester) async {
@@ -719,6 +788,7 @@ Widget _testApp({
   List<AppNotification> adminNotifications = const [],
   MembershipApplicationRepository? membershipRepository,
   List<PlayerMatchHistoryEntry> matchHistory = const [],
+  List<RankingHistoryPoint> rankingHistory = const [],
   DeviceActions? deviceActions,
 }) {
   final challengeRepo =
@@ -773,6 +843,8 @@ Widget _testApp({
       resultRepositoryProvider.overrideWith((ref) => resultsRepo),
       playerMatchHistoryProvider(currentUserId)
           .overrideWith((ref) async => matchHistory),
+      rankingHistoryProvider(currentUserId)
+          .overrideWith((ref) async => rankingHistory),
       notificationRepositoryProvider.overrideWith(
         (ref) => InMemoryNotificationRepository(),
       ),

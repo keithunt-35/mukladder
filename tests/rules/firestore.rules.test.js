@@ -90,6 +90,9 @@ beforeEach(async () => {
     });
     await setDoc(doc(admin, 'playerPoints', 'alice'), { total: 3 });
     await setDoc(doc(admin, 'auditEvents', 'a1'), { type: 'test' });
+    await setDoc(doc(admin, 'players', 'alice', 'rankingHistory', 'h1'), {
+      position: 1, previousPosition: 2, reason: 'match', effectiveAt: now,
+    });
   });
 });
 
@@ -273,6 +276,25 @@ describe('rankings and server-only collections', () => {
   test('signed-out visitors cannot read anything', async () => {
     await assertFails(getDoc(doc(db(null), 'rankings', 'alice')));
     await assertFails(getDoc(doc(db(null), 'players', 'alice')));
+  });
+});
+
+describe('ranking history', () => {
+  const entry = (uid) => doc(db(uid), 'players', 'alice', 'rankingHistory', 'h1');
+
+  test('approved members can read ranking history; pending users cannot', async () => {
+    await assertSucceeds(getDoc(entry('bob')));
+    await assertFails(getDoc(entry('pending')));
+    await assertFails(getDoc(entry(null)));
+  });
+
+  test('nobody can write ranking history from a client', async () => {
+    await assertFails(updateDoc(entry('alice'), { position: 1 }));
+    await assertFails(
+      addDoc(collection(db('admin'), 'players', 'alice', 'rankingHistory'), {
+        position: 1, reason: 'forged',
+      }),
+    );
   });
 });
 

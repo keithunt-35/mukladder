@@ -85,9 +85,19 @@ and `winnerId` after trusted confirmation.
 
 ### `rankings/{rankingId}`
 
-`playerId`, `position`, `effectiveAt`, `sourceResultId`, `version`.
+`playerId`, `position`, optional `previousPosition`, `effectiveAt`,
+`sourceResultId`, `version`.
 Official ranking mutations are backend-only and should use a transaction or
 equivalent concurrency-safe operation.
+
+### `players/{playerId}/rankingHistory/{entryId}`
+
+`position`, `previousPosition` (null when joining), `reason` (`joined`,
+`newPlayerPlaced`, `match`, `inactivity`), `sourceId` (result or player that
+caused the change, when known) and `effectiveAt`. Appended by Cloud Functions
+in the same transaction as each ranking change; readable by approved members
+and Admins, never writable by clients. Feeds the profile ranking chart.
+Changes before 1 December 2026 were not recorded.
 
 ### `playerPoints/{playerId}` and `playerPointEvents/{requestId}`
 
