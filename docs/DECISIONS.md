@@ -178,3 +178,21 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   needs a separate decision. Remaining screens still use some literal spacing
   values and should migrate to the tokens as they are extracted from
   `app.dart`.
+
+## ADR-012 — Prefer free and open-source tooling; keep Firebase for now
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** The project owner prefers free and open-source software, but
+  the backend is built on Firebase, which is proprietary.
+- **Decision:** Keep Firebase (Auth, Firestore, Cloud Functions, Storage,
+  FCM) until the deployment, smoke test and remaining rule work are done.
+  For every new tool, library, font, CI action or service, evaluate a free
+  and open-source option first and record the choice here. Supabase,
+  PocketBase and Appwrite remain candidates if a backend migration is
+  revisited.
+- **Reason:** A backend migration would require rewriting every repository,
+  the security rules and all Cloud Functions, delaying a working release.
+- **Trade-offs:** Vendor lock-in to Firebase remains for now. The repository,
+  domain logic and ranking engine are kept framework-independent to make a
+  later migration feasible.

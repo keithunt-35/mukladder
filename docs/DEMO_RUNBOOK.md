@@ -84,5 +84,7 @@ Functions.
 
 Do not present an unverified production database as a demo database. First
 repair the local Node/Firebase CLI installation or use another team computer,
-then run the emulator steps above. The app's current `useEmulator` setting is
-deliberate so demo activity cannot alter production data.
+then run the emulator steps above. Debug builds use the emulators by default
+so demo activity cannot alter production data; only
+`--dart-define=USE_FIREBASE_EMULATOR=false` switches a debug build to the
+deployed project.

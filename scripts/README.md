@@ -62,12 +62,18 @@ node scripts/add-test-data.js
 
 ## Flutter app
 
-`lib/emulator_config.dart` has `useEmulator = true` and points Android
-emulator traffic at `10.0.2.2` (your Mac). Rebuild/restart the app after
-changing that flag.
+Debug builds connect to the emulators by default (`lib/emulator_config.dart`)
+and point Android emulator traffic at `10.0.2.2` (your Mac). No source edit is
+needed to switch.
 
 Physical phone: pass your Mac LAN IP at launch with
 `--dart-define=FIREBASE_EMULATOR_HOST=<mac-lan-address>`. The phone and Mac
 must share a network, and the emulator suite must listen on `0.0.0.0`.
 
-When done with local testing, set `useEmulator = false` again.
+To run a debug build against the deployed Firebase project instead:
+
+```bash
+flutter run --dart-define=USE_FIREBASE_EMULATOR=false
+```
+
+Release builds never use the emulators.

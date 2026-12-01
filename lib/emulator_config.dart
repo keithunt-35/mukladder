@@ -1,5 +1,9 @@
 // Emulator configuration for local development.
-// Set useEmulator to true to connect to the Firebase Emulator Suite.
+//
+// Debug mobile builds connect to the Firebase Emulator Suite by default so
+// demo and test activity cannot touch the real project. To run a debug build
+// against the deployed Firebase project instead, launch with:
+//   flutter run --dart-define=USE_FIREBASE_EMULATOR=false
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -9,8 +13,13 @@ import 'package:flutter/foundation.dart'
     show kDebugMode, defaultTargetPlatform, TargetPlatform;
 
 class EmulatorConfig {
-  /// Flip to true for local Auth / Firestore / Functions / Storage emulators.
-  static const bool useEmulator = true;
+  /// Whether debug builds use the local Auth / Firestore / Functions /
+  /// Storage emulators. Override at launch with
+  /// --dart-define=USE_FIREBASE_EMULATOR=false. Release builds never do.
+  static const bool useEmulator = bool.fromEnvironment(
+    'USE_FIREBASE_EMULATOR',
+    defaultValue: true,
+  );
 
   /// For a physical device, pass the Mac LAN address with
   /// --dart-define=FIREBASE_EMULATOR_HOST=....

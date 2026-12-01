@@ -71,6 +71,15 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Verification: `flutter analyze` clean; `flutter test` 46 passed (new
   `test/presentation_labels_test.dart`).
 
+## Stabilisation step 1 — 1 December 2026
+
+- Emulator use is now a launch flag (`USE_FIREBASE_EMULATOR`, default `true`
+  in debug builds) instead of a source edit; release builds never use it.
+- Replaced the broken Dart-only CI workflow with `.github/workflows/ci.yml`:
+  Flutter format/analyze/test and Cloud Functions `npm test` jobs.
+- Project direction: keep Firebase for now; prefer free and open-source
+  tools for everything else (recorded in ADR-012).
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
