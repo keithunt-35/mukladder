@@ -28,7 +28,9 @@ const {
 
 const { buildPushMessage, tokensToRemove } = require('./push_delivery');
 const {
+  kampalaHour,
   planMatchReminders,
+  reminderKindForKampalaHour,
   validateAnnouncement,
 } = require('./reminder_plan');
 
@@ -1274,19 +1276,18 @@ async function sendMatchReminders(kind) {
   return { planned: planned.length, sent };
 }
 
-exports.remindMatchesTomorrow = onSchedule(
-  { schedule: 'every day 18:00', timeZone: 'Africa/Kampala' },
-  () => sendMatchReminders('dayBefore'),
-);
-
-exports.remindMatchDay = onSchedule(
-  { schedule: 'every day 07:00', timeZone: 'Africa/Kampala' },
-  () => sendMatchReminders('matchDay'),
-);
-
-exports.remindResultDue = onSchedule(
-  { schedule: 'every day 17:00', timeZone: 'Africa/Kampala' },
-  () => sendMatchReminders('resultDue'),
+// One Cloud Scheduler job (three free jobs per billing account) that runs
+// at 07:00, 17:00 and 18:00 Kampala time and picks the reminder by hour.
+exports.sendMatchReminders = onSchedule(
+  { schedule: '0 7,17,18 * * *', timeZone: 'Africa/Kampala' },
+  async () => {
+    const kind = reminderKindForKampalaHour(kampalaHour(new Date()));
+    if (!kind) {
+      console.log('No reminder is scheduled for this hour.');
+      return;
+    }
+    await sendMatchReminders(kind);
+  },
 );
 
 // --- Admin announcements -----------------------------------------------------

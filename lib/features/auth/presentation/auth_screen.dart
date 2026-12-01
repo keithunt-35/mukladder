@@ -17,7 +17,10 @@ import '../application/auth_providers.dart';
 import '../domain/app_user.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({this.startRegistering = false, super.key});
+
+  /// Opens on the create-account form (used by the join QR code).
+  final bool startRegistering;
 
   @override
   ConsumerState<AuthScreen> createState() => _AuthScreenState();
@@ -37,6 +40,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _showPassword = false;
   Uint8List? _selectedProfilePhoto;
   final _imagePicker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    _registering = widget.startRegistering;
+  }
 
   @override
   void dispose() {

@@ -9,7 +9,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
+import '../../../app/localization/app_locale.dart';
 import '../../../app/presentation/date_labels.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../../notifications/application/notification_providers.dart';
@@ -105,14 +107,87 @@ class ProfileScreen extends ConsumerWidget {
               label: const Text('Open treasurer workspace'),
             ),
           ],
+          const SizedBox(height: 12),
+          const _LanguageTile(),
           const SizedBox(height: 16),
           FilledButton.tonal(
             onPressed: () => signOutAndForgetDevice(ref, user.id),
-            child: const Text('Sign out'),
+            child: Text(AppLocalizations.of(context).signOut),
           ),
         ],
       ),
     );
+  }
+}
+
+class _LanguageTile extends ConsumerWidget {
+  const _LanguageTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppLocalizations.of(context);
+    final selected = ref.watch(appLocaleProvider);
+    final current = selected == null
+        ? strings.languageSystem
+        : appLanguages
+              .firstWhere((l) => l.$1.languageCode == selected.languageCode)
+              .$2;
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.translate),
+        title: Text(strings.language),
+        subtitle: Text(current),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _choose(context, ref, selected),
+      ),
+    );
+  }
+
+  Future<void> _choose(
+    BuildContext context,
+    WidgetRef ref,
+    Locale? selected,
+  ) async {
+    final strings = AppLocalizations.of(context);
+    // Returns '' for "phone language" and null when dismissed.
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: RadioGroup<String>(
+          groupValue: selected?.languageCode ?? '',
+          onChanged: (code) => Navigator.of(sheetContext).pop(code),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              RadioListTile<String>(
+                value: '',
+                title: Text(strings.languageSystem),
+              ),
+              for (final (locale, name) in appLanguages)
+                RadioListTile<String>(
+                  value: locale.languageCode,
+                  title: Text(name),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Text(
+                  strings.languageDraftNote,
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    // Change the language only after the sheet has closed, because the
+    // whole app rebuilds with the new language.
+    if (code == null) return;
+    await ref
+        .read(appLocaleProvider.notifier)
+        .select(code.isEmpty ? null : Locale(code));
   }
 }
 

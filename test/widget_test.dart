@@ -617,6 +617,31 @@ void main() {
     expect(find.text('Ladder'), findsWidgets);
   });
 
+  testWidgets('switches the menus to Kiswahili from the profile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp(currentUserId: 'language-user'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Language'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kiswahili'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ngazi'), findsOneWidget);
+    expect(find.text('Wasifu'), findsOneWidget);
+    expect(find.text('Toka'), findsOneWidget);
+
+    await tester.tap(find.text('Ngazi'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('shares the standings as text', (tester) async {
     final actions = _FakeDeviceActions();
     await tester.pumpWidget(_testApp(deviceActions: actions));

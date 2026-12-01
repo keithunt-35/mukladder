@@ -11,6 +11,7 @@ import '../../../app/presentation/access_screens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../../exports/presentation/export_menu.dart';
+import '../../invites/presentation/invite_card.dart';
 import '../../players/presentation/player_avatar.dart';
 import '../application/admin_notification_providers.dart';
 import '../application/admin_overview_provider.dart';
@@ -86,6 +87,7 @@ class AdminScreen extends ConsumerWidget {
             const _AdminMembershipAlerts(),
             const SizedBox(height: 12),
             const AnnouncementCard(),
+            const InviteCard(),
             const SizedBox(height: 12),
             const _PendingRegistrationQueue(),
             const SizedBox(height: 12),

@@ -4,14 +4,19 @@
 
 Rule-sensitive writes (challenge placement, result submission, result
 confirmation, rankings) now run in Cloud Functions, push notifications are
-wired, and the main screens have been refined. What remains needs the
-project owner, the Ladder Admin, or a working emulator / Firebase project.
+wired, and the main screens have been refined. Player features added on
+1 December: calendar export, shared standings, player record and ranking
+chart, match reminders, Admin announcements, CSV exports, dashboard tiles,
+Inter font, offline banner, join QR code and Kiswahili / Luganda menus
+(ADR-014 to ADR-019). What remains needs the project owner, the Ladder
+Admin, native speakers, or a real phone.
 
-## 1. Try the app on the emulator
+## 1. Try the app on a phone
 
-- Emulator smoke test passes (`node scripts/smoke-test-emulator.js`, 20
-  checks). Still to do: click through the same flow in the Android app
-  against the emulator, including the new ladder and challenge screens.
+- Emulator smoke test passes (`node scripts/smoke-test-emulator.js`, 24
+  checks). Still to do: click through the app on a physical Android phone
+  against the emulators, including calendar, share sheet, CSV export, the
+  QR code (scan it with a second phone) and the language switch.
 
 ## 2. Optional: run the Functions smoke test in CI
 
@@ -22,7 +27,9 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
 
 - `firebase deploy --only functions,firestore:rules,storage` to
   `mukladder-4351c`. Deploy rules and functions together: the new rules
-  deny direct challenge and result creation.
+  deny direct challenge and result creation. Scheduled functions use Cloud
+  Scheduler (Blaze plan; three free jobs per billing account). The project
+  uses two: inactivity drops and one reminder job.
 - Repeat the smoke test on real phones, including push delivery.
 
 ## 4. Confirm rule ambiguities with the Ladder Admin / lecturer
@@ -50,7 +57,12 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
   3.50.1) and the Kotlin Gradle Plugin warning from the Firebase plugins;
   upgrade the Firebase plugins at the same time.
 
-## 7. Optional UI follow-ups
+## 7. Translations and invites
+
+- Have native speakers review `lib/l10n/app_sw.arb` and `app_lg.arb`, then
+  move more screen text into the ARB files.
+- Once the app has a download page or store listing, point the join QR code
+  at an https link that opens the app or the download page.
 
 
 ## Registration / membership notes (unchanged)

@@ -164,8 +164,8 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 
 ## Match reminders and Admin announcements — 1 December 2026
 
-- Scheduled Functions remind both players at 18:00 the day before, 07:00 on
-  match day and 17:00 if no score has been submitted (ADR-016; times
+- One scheduled Function reminds both players at 18:00 the day before,
+  07:00 on match day and 17:00 if no score has been submitted (ADR-016; times
   provisional). Duplicate-safe ids.
 - Admin workspace has **Announcements → New**: the `sendAnnouncement`
   callable notifies every approved, active member (push via the existing
@@ -194,6 +194,19 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Tests: theme/font asset test, offline banner widget test, isOffline unit
   test.
 
+## Join QR code and Kiswahili / Luganda menus — 1 December 2026
+
+- Admin workspace **Invite players → Show**: QR code for
+  `mukladder://app/join`, plus "Share link"; the `/join` route opens the
+  create-account form (ADR-019).
+- Profile **Language**: phone language, English, Kiswahili or Luganda
+  (saved on the phone). Navigation, offline banner and sign-out are
+  translated; Material widgets fall back to English for Luganda.
+- Tests: ARB completeness, date picker in all three languages, language
+  switch from the profile, QR dialog, join route; 93 Flutter tests pass.
+  The tests caught and fixed a QR dialog layout crash and a language sheet
+  overflow.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
@@ -204,6 +217,9 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   (Rules 7–9), are not automated; the exact consequences need confirming.
 - Cloud Functions are covered by the emulator smoke script, not by CI.
 - Real-user usability sessions are not documented as completed.
+- Kiswahili and Luganda strings are unreviewed drafts and cover only the
+  main menus.
+- The join QR code opens the app only where it is already installed.
 
 ## Next
 

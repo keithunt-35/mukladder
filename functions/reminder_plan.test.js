@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const { describe, test } = require('node:test');
 const {
   kampalaDayKey,
+  kampalaHour,
   planMatchReminders,
+  reminderKindForKampalaHour,
   validateAnnouncement,
 } = require('./reminder_plan');
 
@@ -20,6 +22,16 @@ describe('kampalaDayKey', () => {
   test('uses Kampala, not UTC, dates', () => {
     assert.equal(kampalaDayKey(new Date('2026-12-01T21:30:00Z')), '2026-12-02');
     assert.equal(kampalaDayKey(new Date('2026-12-01T20:59:00Z')), '2026-12-01');
+  });
+});
+
+describe('reminder schedule', () => {
+  test('maps Kampala hours to reminder kinds', () => {
+    assert.equal(kampalaHour(new Date('2026-12-02T04:00:30Z')), 7);
+    assert.equal(reminderKindForKampalaHour(7), 'matchDay');
+    assert.equal(reminderKindForKampalaHour(17), 'resultDue');
+    assert.equal(reminderKindForKampalaHour(18), 'dayBefore');
+    assert.equal(reminderKindForKampalaHour(12), null);
   });
 });
 

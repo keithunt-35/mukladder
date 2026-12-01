@@ -9,11 +9,15 @@ import '../features/admin/presentation/admin_screen.dart';
 import '../features/admin/presentation/treasurer_screen.dart';
 import '../features/auth/application/auth_providers.dart';
 import '../features/challenges/presentation/challenges_screen.dart';
+import '../features/invites/domain/join_link.dart';
+import '../features/invites/presentation/join_screen.dart';
 import '../features/ladder/presentation/ladder_screen.dart';
 import '../features/notifications/application/notification_providers.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/players/presentation/profile_screen.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'app_shell.dart';
+import 'localization/app_locale.dart';
 import 'theme/app_theme.dart';
 
 class MukladderApp extends ConsumerStatefulWidget {
@@ -100,6 +104,12 @@ class _MukladderAppState extends ConsumerState<MukladderApp>
     return MaterialApp.router(
       title: 'MUKLadder',
       debugShowCheckedModeBanner: false,
+      locale: ref.watch(appLocaleProvider),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        ...AppLocalizations.localizationsDelegates,
+        ...fallbackLocalizationDelegates,
+      ],
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       routerConfig: _router,
@@ -150,6 +160,7 @@ final GoRouter _router = GoRouter(
       ],
     ),
     GoRoute(path: '/admin', builder: (context, state) => const AdminScreen()),
+    GoRoute(path: joinPath, builder: (context, state) => const JoinScreen()),
     GoRoute(
       path: '/treasurer',
       builder: (context, state) => const TreasurerScreen(),

@@ -72,5 +72,16 @@
 	<string>MUKLadder adds your accepted ladder matches to your calendar.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>MUKLadder adds your accepted ladder matches to your calendar.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ug.ac.mak.mukladder.join</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>mukladder</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

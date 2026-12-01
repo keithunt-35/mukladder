@@ -261,8 +261,9 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   confirms them)
 - **Problem:** Players miss match days and the 8 p.m. result deadline, and
   the Admin has no way to notify every member at once.
-- **Decision:** Three scheduled Cloud Functions (Africa/Kampala) plan
-  reminders in pure JS (`functions/reminder_plan.js`) and write normal
+- **Decision:** One scheduled Cloud Function, `sendMatchReminders`
+  (`0 7,17,18 * * *`, Africa/Kampala, so the project stays within Cloud
+  Scheduler's three free jobs), plans reminders in pure JS (`functions/reminder_plan.js`) and write normal
   `notifications` documents, which the existing push trigger delivers:
   18:00 "Match tomorrow", 07:00 "Match day", and 17:00 "Submit your score"
   for matches still without a result. Notification ids are deterministic,
@@ -273,8 +274,7 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Reason:** Uses only Firebase features already in the project; no new
   dependency. Reminder times are conveniences, not ladder rules; the 8 p.m.
   deadline itself is unchanged.
-- **Trade-offs:** Cloud Scheduler is needed for the three jobs once
-  deployed. Reminder times are fixed in code until the Admin confirms them.
+- **Trade-offs:** Cloud Scheduler (Blaze plan) is needed once deployed. Reminder times are fixed in code until the Admin confirms them.
 
 ## ADR-017 — Spreadsheet (CSV) exports without a new dependency
 
@@ -312,3 +312,29 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   feedback without a new backend feature.
 - **Trade-offs:** About 2 MB larger app. Connectivity reports the network,
   not internet reachability, so the banner is a hint only.
+
+## ADR-019 — Join QR code (qr_flutter) and Kiswahili / Luganda menus
+
+- **Date:** 2026-12-01
+- **Status:** Accepted (translations are drafts pending native-speaker
+  review)
+- **Problem:** New players at the courts had to be told how to find the
+  sign-up screen, and the app was English-only.
+- **Decision:** The Admin workspace shows a QR code (`qr_flutter`,
+  BSD-3-Clause) for `mukladder://app/join`, declared as an Android intent
+  filter and an iOS URL scheme. The `/join` route opens the create-account
+  form (or the ladder if already signed in). It is not an invitation token:
+  joining still needs the Admin's payment verification. Translations use
+  Flutter's own `gen-l10n` (`flutter_localizations`, `intl`, both
+  BSD-3-Clause) with ARB files in `lib/l10n/`. English, Kiswahili and
+  Luganda cover the navigation, offline banner, sign-out and the language
+  picker; everything else stays English for now. Flutter has no Material
+  strings for Luganda, so Material widgets fall back to English there. The
+  choice is stored on the phone with `shared_preferences`.
+- **Reason:** Free, standard Flutter tooling; translations can be extended
+  string by string without new dependencies.
+- **Trade-offs:** The QR link only opens the app if it is installed (no web
+  page or store listing exists yet). Kiswahili and Luganda wording was
+  drafted without a native speaker and must be reviewed before release;
+  most screens remain English until more strings are moved into the ARB
+  files.

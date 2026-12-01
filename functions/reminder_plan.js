@@ -13,6 +13,15 @@ function kampalaDayKey(date) {
   return new Date(date.getTime() + KAMPALA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+function kampalaHour(date) {
+  return new Date(date.getTime() + KAMPALA_OFFSET_MS).getUTCHours();
+}
+
+/** Which reminder the 07:00 / 17:00 / 18:00 job sends; null otherwise. */
+function reminderKindForKampalaHour(hour) {
+  return { 7: 'matchDay', 17: 'resultDue', 18: 'dayBefore' }[hour] ?? null;
+}
+
 const REMINDERS = {
   dayBefore: {
     dayOffset: 1,
@@ -102,6 +111,8 @@ module.exports = {
   ANNOUNCEMENT_BODY_MAX,
   ANNOUNCEMENT_TITLE_MAX,
   kampalaDayKey,
+  kampalaHour,
   planMatchReminders,
+  reminderKindForKampalaHour,
   validateAnnouncement,
 };

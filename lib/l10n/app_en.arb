@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "navLadder": "Ladder",
+  "@navLadder": {"description": "Bottom navigation: the ladder standings"},
+  "navProfile": "Profile",
+  "@navProfile": {"description": "Bottom navigation: the player's profile"},
+  "navChallenges": "Challenges",
+  "@navChallenges": {"description": "Bottom navigation: challenges list"},
+  "navAlerts": "Alerts",
+  "@navAlerts": {"description": "Bottom navigation: notifications"},
+  "offlineBanner": "You're offline. You can browse saved data; changes sync when you reconnect.",
+  "@offlineBanner": {"description": "Shown when the phone has no connection"},
+  "signOut": "Sign out",
+  "language": "Language",
+  "@language": {"description": "Profile setting title"},
+  "languageSystem": "Phone language",
+  "@languageSystem": {"description": "Follow the phone's language setting"},
+  "languageDraftNote": "Kiswahili and Luganda cover the main menus and are being reviewed by native speakers.",
+  "@languageDraftNote": {"description": "Explains partial, draft translations"}
+}

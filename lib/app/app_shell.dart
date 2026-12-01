@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/application/auth_providers.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'platform/connectivity.dart';
 import 'presentation/offline_banner.dart';
 
@@ -14,6 +15,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final strings = AppLocalizations.of(context);
     final offline = ref
         .watch(onlineStatusProvider)
         .maybeWhen(data: (online) => !online, orElse: () => false);
@@ -22,26 +24,26 @@ class AppShell extends ConsumerWidget {
         : NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: navigationShell.goBranch,
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.leaderboard_outlined),
-                selectedIcon: Icon(Icons.leaderboard),
-                label: 'Ladder',
+                icon: const Icon(Icons.leaderboard_outlined),
+                selectedIcon: const Icon(Icons.leaderboard),
+                label: strings.navLadder,
               ),
               NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Profile',
+                icon: const Icon(Icons.person_outline),
+                selectedIcon: const Icon(Icons.person),
+                label: strings.navProfile,
               ),
               NavigationDestination(
-                icon: Icon(Icons.sports_tennis_outlined),
-                selectedIcon: Icon(Icons.sports_tennis),
-                label: 'Challenges',
+                icon: const Icon(Icons.sports_tennis_outlined),
+                selectedIcon: const Icon(Icons.sports_tennis),
+                label: strings.navChallenges,
               ),
               NavigationDestination(
-                icon: Icon(Icons.notifications_outlined),
-                selectedIcon: Icon(Icons.notifications),
-                label: 'Alerts',
+                icon: const Icon(Icons.notifications_outlined),
+                selectedIcon: const Icon(Icons.notifications),
+                label: strings.navAlerts,
               ),
             ],
           );

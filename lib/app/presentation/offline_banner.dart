@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 
 /// Thin strip shown while the phone has no connection.
@@ -29,8 +30,7 @@ class OfflineBanner extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  "You're offline. You can browse saved data; changes sync "
-                  'when you reconnect.',
+                  AppLocalizations.of(context).offlineBanner,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: colors.onInverseSurface),
                 ),
