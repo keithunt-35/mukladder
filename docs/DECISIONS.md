@@ -156,3 +156,25 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   push delivery and actual MTN MoMo collection/callback verification are not
   part of this phase. Deploy the new callable functions and Firestore Rules
   before using the workflow.
+
+## ADR-011 — Design tokens, light/dark theme and human-readable statuses
+
+- **Date:** 2026-12-01
+- **Status:** Implemented (first UI refinement step)
+- **Problem:** Colours, spacing and radii were hard-coded across
+  `lib/app/app.dart`, there was no dark theme, and screens showed raw enum
+  names such as `alternativeDateProposed` and numeric dates like `5/11/2026`.
+- **Decision:** Add `lib/app/theme/app_tokens.dart` (brand colours, a
+  4/8/12/16/24/32 spacing scale, chip/control/card/hero radii) and
+  `lib/app/theme/app_theme.dart` (light and dark Material 3 themes from one
+  green seed, 48 px minimum button height). Add pure-Dart label helpers in
+  `lib/app/presentation/` that describe challenge, result and payment status
+  from the viewer's perspective, a `StatusChip` that always shows text, and
+  friendly date helpers ("Today", "Tomorrow", "Thu 5 Nov", "4:05 pm").
+- **Reason:** Consistency and readable status are the cheapest, lowest-risk
+  improvements to perceived quality and usability.
+- **Trade-offs:** No new dependency was added; the app still uses the
+  platform font. A custom typeface (for example Inter via bundled font assets)
+  needs a separate decision. Remaining screens still use some literal spacing
+  values and should migrate to the tokens as they are extracted from
+  `app.dart`.

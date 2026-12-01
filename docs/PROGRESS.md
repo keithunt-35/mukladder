@@ -60,6 +60,17 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - iOS physical-device demos can use `FIREBASE_EMULATOR_HOST` to reach the Mac
   on the local network instead of falling through to an unreachable backend.
 
+## UI refinement step 1 — 1 December 2026
+
+- Added design tokens and light/dark themes (`lib/app/theme/`, ADR-011).
+- Replaced raw status enum names with viewer-aware status chips on challenge
+  cards, results and Treasurer payment status.
+- Replaced numeric dates with friendly labels and relative "active" times.
+- Raised hero-card label contrast; removed hard-coded white card colours so
+  dark mode works.
+- Verification: `flutter analyze` clean; `flutter test` 46 passed (new
+  `test/presentation_labels_test.dart`).
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

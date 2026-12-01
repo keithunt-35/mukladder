@@ -9,6 +9,11 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'app_brand.dart';
+import 'presentation/date_labels.dart';
+import 'presentation/status_chip.dart';
+import 'presentation/status_labels.dart';
+import 'theme/app_theme.dart';
+import 'theme/app_tokens.dart';
 import '../features/admin/application/admin_overview_provider.dart';
 import '../features/admin/application/admin_notification_providers.dart';
 import '../features/admin/application/admin_registration_providers.dart';
@@ -103,74 +108,8 @@ class _MukladderAppState extends ConsumerState<MukladderApp>
     return MaterialApp.router(
       title: 'MUKLadder',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0B5D3B),
-          surface: const Color(0xFFF5F7F2),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF5F7F2),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF5F7F2),
-          foregroundColor: Color(0xFF17362A),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-        ),
-        cardTheme: CardThemeData(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: const Color(0xFF0B5D3B).withValues(alpha: 0.08),
-            ),
-          ),
-          color: Colors.white,
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF0B5D3B), width: 2),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          ),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: Colors.white,
-          elevation: 3,
-          indicatorColor: const Color(0xFF0B5D3B).withValues(alpha: 0.15),
-          labelTextStyle: WidgetStateProperty.all(
-            const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-          ),
-        ),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       routerConfig: _router,
     );
   }
@@ -614,7 +553,7 @@ class _RankingList extends StatelessWidget {
           return Card(
             color: isCurrentPlayer
                 ? Theme.of(context).colorScheme.primaryContainer
-                : Colors.white,
+                : null,
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(
@@ -643,7 +582,7 @@ class _RankingList extends StatelessWidget {
               subtitle: Text(
                 entry.player.lastActivityAt == null
                     ? 'No recorded activity'
-                    : 'Last active ${_formatDate(entry.player.lastActivityAt!)}',
+                    : 'Active ${friendlyAgo(entry.player.lastActivityAt!).toLowerCase()}',
               ),
               trailing: canChallenge
                   ? PopupMenuButton<String>(
@@ -821,13 +760,6 @@ class _RankingList extends StatelessWidget {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
-
-  String _formatDate(DateTime date) {
-    final local = date.toLocal();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '${local.day}/${local.month}/${local.year} at $hour:$minute';
-  }
 }
 
 Future<DateTime?> _chooseMatchDate(BuildContext context) {
@@ -869,15 +801,15 @@ class _LadderHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadii.heroRadius,
         gradient: const LinearGradient(
-          colors: [Color(0xFF0B5D3B), Color(0xFF174B39)],
+          colors: [AppColors.brand, AppColors.brandDeep],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0B5D3B).withValues(alpha: 0.16),
+            color: AppColors.brand.withValues(alpha: 0.16),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -894,20 +826,20 @@ class _LadderHero extends StatelessWidget {
                 child: Text(
                   'MAKERERE UNIVERSITY',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.82),
+                    color: Colors.white.withValues(alpha: 0.85),
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
                   ),
                 ),
               ),
-              const Icon(Icons.sports_tennis, color: Color(0xFFD8F06A)),
+              const Icon(Icons.sports_tennis, color: AppColors.accent),
             ],
           ),
           const SizedBox(height: 24),
           Text(
             'Welcome back,',
             style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(color: Colors.white.withValues(alpha: 0.8)),
+                ?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
           ),
           Text(
             displayName,
@@ -952,7 +884,7 @@ class _HeroStat extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Colors.white.withValues(alpha: 0.72),
+            color: Colors.white.withValues(alpha: 0.85),
             letterSpacing: 0.8,
           ),
         ),
@@ -2309,7 +2241,9 @@ class TreasurerScreen extends ConsumerWidget {
                 leading: const Icon(Icons.person_outline),
                 title: Text(entry.player.displayName),
                 subtitle: Text('Position ${entry.position}'),
-                trailing: Text(entry.player.paymentStatus.name),
+                trailing: StatusChip(
+                  paymentStatusLabel(entry.player.paymentStatus),
+                ),
               ),
             ),
           ],
@@ -2335,8 +2269,7 @@ class _AdminSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         leading: CircleAvatar(
@@ -2480,9 +2413,9 @@ class ChallengesScreen extends ConsumerWidget {
       );
       ref.invalidate(challengesProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Challenge ${response.name}.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(challengeResponseMessage(response))),
+        );
       }
     } on StateError catch (error) {
       if (context.mounted) {
@@ -2556,9 +2489,7 @@ class ChallengesScreen extends ConsumerWidget {
       ref.invalidate(challengesProvider);
       ref.invalidate(rankingProvider);
       if (context.mounted) {
-        final message = status == ResultStatus.confirmed
-            ? 'Result confirmed. Ladder rankings updated.'
-            : 'Result ${status.name}.';
+        final message = resultTransitionMessage(status);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       }
@@ -2610,17 +2541,32 @@ class _ChallengeCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${isIncoming ? 'Incoming' : 'Outgoing'} '
-              '${challenge.type == ChallengeType.god ? 'G.O.D.' : 'Normal'} '
-              'challenge',
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${isIncoming ? 'Incoming' : 'Outgoing'} '
+                    '${challenge.type.label} challenge',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                StatusChip(
+                  challengeStatusLabel(
+                    challenge.status,
+                    isIncoming: isIncoming,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text('Status: ${challenge.status.name}'),
+            const SizedBox(height: AppSpacing.sm),
             if (challenge.proposedDate != null)
               Text(
                 'Match date: ${_formatChallengeDate(challenge.proposedDate!)}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             if (challenge.status == ChallengeStatus.alternativeDateProposed &&
                 challenge.alternativeDate != null)
@@ -2637,8 +2583,23 @@ class _ChallengeCard extends StatelessWidget {
               ),
             ],
             if (result != null) ...[
-              const SizedBox(height: 8),
-              Text('Result: ${result!.score} (${result!.status.name})'),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Result: ${result!.score}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  StatusChip(
+                    resultStatusLabel(
+                      result!.status,
+                      submittedByViewer: result!.submittedBy == currentUserId,
+                    ),
+                  ),
+                ],
+              ),
               if (result!.status == ResultStatus.submitted &&
                   result!.submittedBy != currentUserId &&
                   (challenge.challengerId == currentUserId ||
@@ -2711,8 +2672,7 @@ class _ChallengeCard extends StatelessWidget {
   }
 }
 
-String _formatChallengeDate(DateTime date) =>
-    '${date.day}/${date.month}/${date.year}';
+String _formatChallengeDate(DateTime date) => friendlyDay(date);
 
 class _ScoreDialog extends StatefulWidget {
   const _ScoreDialog();

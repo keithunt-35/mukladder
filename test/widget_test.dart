@@ -482,7 +482,8 @@ void main() {
     await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Result: 4-6, 3-6 (submitted)'), findsOneWidget);
+    expect(find.text('Result: 4-6, 3-6'), findsOneWidget);
+    expect(find.text('Awaiting confirmation'), findsOneWidget);
     await tester.pumpWidget(
       _testApp(
         currentUserId: 'player-2',
@@ -493,11 +494,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Challenges').last);
     await tester.pumpAndSettle();
+    expect(find.text('Confirm result'), findsOneWidget);
 
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Result: 4-6, 3-6 (confirmed)'), findsOneWidget);
+    expect(find.text('Result: 4-6, 3-6'), findsOneWidget);
+    expect(find.text('Confirmed'), findsOneWidget);
   });
 
   testWidgets('opens the role-protected admin overview', (tester) async {
@@ -565,7 +568,10 @@ void main() {
       scrollable: adminScrollable,
     );
     expect(find.text('New ladder membership request'), findsOneWidget);
-    expect(find.textContaining('Review this player in the Admin workspace'), findsOneWidget);
+    expect(
+      find.textContaining('Review this player in the Admin workspace'),
+      findsOneWidget,
+    );
     expect(find.text('Pending registrations'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('New Member'),

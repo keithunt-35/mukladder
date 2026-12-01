@@ -16,7 +16,9 @@ class RosterAccountLinker {
       throw ArgumentError('Both Auth UID and roster player ID are required.');
     }
 
-    final playerReference = _firestore.collection('players').doc(rosterPlayerId);
+    final playerReference = _firestore
+        .collection('players')
+        .doc(rosterPlayerId);
     final snapshot = await playerReference.get();
     if (!snapshot.exists) {
       throw StateError('Seeded roster player $rosterPlayerId was not found.');

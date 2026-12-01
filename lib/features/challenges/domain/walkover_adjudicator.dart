@@ -17,10 +17,14 @@ class WalkoverAdjudicator {
     }
     if (challenge.status != ChallengeStatus.accepted &&
         challenge.status != ChallengeStatus.alternativeDateProposed) {
-      throw StateError('A walkover can only be claimed for an active challenge.');
+      throw StateError(
+        'A walkover can only be claimed for an active challenge.',
+      );
     }
     if (challenge.proposedDate == null) {
-      throw StateError('A challenge must have a scheduled match date to claim a walkover.');
+      throw StateError(
+        'A challenge must have a scheduled match date to claim a walkover.',
+      );
     }
 
     final matchDay = DateTime(
@@ -35,7 +39,9 @@ class WalkoverAdjudicator {
     );
 
     if (currentDay.isBefore(matchDay)) {
-      throw StateError('Cannot claim a walkover before the scheduled match date has passed.');
+      throw StateError(
+        'Cannot claim a walkover before the scheduled match date has passed.',
+      );
     }
   }
 }

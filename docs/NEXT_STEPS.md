@@ -38,6 +38,17 @@ core features.
   already written on confirm).
 - Extract large screens from `lib/app/app.dart` into feature presentation files.
 
+## 5. UI refinement (after step 1: tokens, statuses, dates)
+
+- Ladder: podium for top 3, divider rows, inline "Challenge" pill for
+  eligible opponents, position movement arrows, pull-to-refresh, skeletons.
+- Challenge cards: Action needed / Upcoming / History tabs, one primary action,
+  visible response and result deadlines, set-by-set score entry.
+- Sign-in: remove the role selector, add password visibility and inline
+  validation.
+- Empty / error states, accessibility pass (semantics, 200% text scale).
+- Decide on a bundled typeface (ADR needed before adding font assets).
+
 ## Registration / membership notes (unchanged)
 
 - New accounts start without a join request. Admin verifies the UGX 40,000 fee
