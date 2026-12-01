@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/announcement_repository.dart';
 
 import '../data/firestore_admin_points_repository.dart';
 import '../data/firestore_admin_registration_repository.dart';
@@ -28,4 +31,11 @@ final pendingRegistrationsProvider = StreamProvider<List<PendingRegistration>>((
   return ref
       .watch(adminRegistrationRepositoryProvider)
       .watchPendingRegistrations();
+});
+
+final announcementRepositoryProvider = Provider<AnnouncementRepository>((ref) {
+  if (defaultTargetPlatform != TargetPlatform.android) {
+    return InMemoryAnnouncementRepository();
+  }
+  return FunctionsAnnouncementRepository();
 });

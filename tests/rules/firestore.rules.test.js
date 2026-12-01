@@ -273,6 +273,14 @@ describe('rankings and server-only collections', () => {
     await assertFails(setDoc(doc(db('admin'), 'auditEvents', 'a2'), { type: 'forged' }));
   });
 
+  test('announcements are admin-read-only and never client-written', async () => {
+    await env.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'announcements', 'x1'), { title: 'Hi' }));
+    await assertSucceeds(getDoc(doc(db('admin'), 'announcements', 'x1')));
+    await assertFails(getDoc(doc(db('alice'), 'announcements', 'x1')));
+    await assertFails(setDoc(doc(db('admin'), 'announcements', 'x2'), { title: 'Forged' }));
+  });
+
   test('signed-out visitors cannot read anything', async () => {
     await assertFails(getDoc(doc(db(null), 'rankings', 'alice')));
     await assertFails(getDoc(doc(db(null), 'players', 'alice')));

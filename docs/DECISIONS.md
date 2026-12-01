@@ -253,3 +253,25 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   and widely used.
 - **Trade-offs:** History starts from this change; earlier moves are not
   back-filled. One extra document write per changed position.
+
+## ADR-016 — Scheduled match reminders and Admin announcements
+
+- **Date:** 2026-12-01
+- **Status:** Accepted (reminder times provisional until the Ladder Admin
+  confirms them)
+- **Problem:** Players miss match days and the 8 p.m. result deadline, and
+  the Admin has no way to notify every member at once.
+- **Decision:** Three scheduled Cloud Functions (Africa/Kampala) plan
+  reminders in pure JS (`functions/reminder_plan.js`) and write normal
+  `notifications` documents, which the existing push trigger delivers:
+  18:00 "Match tomorrow", 07:00 "Match day", and 17:00 "Submit your score"
+  for matches still without a result. Notification ids are deterministic,
+  so a retried job never sends twice. A `sendAnnouncement` callable lets
+  only the Admin (role checked on the server) send a title (≤80) and
+  message (≤500) to every approved, active member; it records an
+  `announcements` document and an audit event.
+- **Reason:** Uses only Firebase features already in the project; no new
+  dependency. Reminder times are conveniences, not ladder rules; the 8 p.m.
+  deadline itself is unchanged.
+- **Trade-offs:** Cloud Scheduler is needed for the three jobs once
+  deployed. Reminder times are fixed in code until the Admin confirms them.

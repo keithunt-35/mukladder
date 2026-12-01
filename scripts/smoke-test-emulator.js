@@ -177,6 +177,22 @@ async function positions() {
   const lateResult = await call(p2, 'submitMatchResult', { challengeId: late.id, score: '6-1, 6-1' });
   check('rejects a result after match day', /before 8:00 p\.m\./.test(lateResult.error?.message ?? ''), lateResult.error?.message);
 
+  // --- Announcements --------------------------------------------------------
+  const admin = await signIn('admin@mukladder.test', 'admin123');
+  const notAdmin = await call(p1, 'sendAnnouncement', { title: 'Hi', body: 'Spoof' });
+  check('players cannot send announcements', notAdmin.error?.status === 'PERMISSION_DENIED', notAdmin.error?.message);
+  const announced = await call(admin, 'sendAnnouncement',
+    { title: 'Courts closed', body: 'No matches on Saturday.' });
+  const announcementId = announced.result?.announcementId;
+  check('Admin sends an announcement', !!announcementId && announced.result.recipientCount > 0,
+    JSON.stringify(announced.error ?? announced.result));
+  const received = await db.collection('notifications')
+    .where('entityId', '==', announcementId ?? '-').get();
+  const recipients = new Set(received.docs.map((d) => d.data().recipientId));
+  check('approved players receive it; pending players do not',
+    recipients.has(p1.uid) && recipients.has(p4.uid) && !recipients.has(pending.uid),
+    `${recipients.size} recipients`);
+
   // --- Push tokens ----------------------------------------------------------
   const otherToken = await fetch(
     `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/users/${p1.uid}/pushTokens?documentId=abc`,

@@ -162,6 +162,18 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Tests: PlayerStats, timeline and widget tests; 2 new rules tests (37
   pass); smoke test gained a history check (21/21 pass).
 
+## Match reminders and Admin announcements — 1 December 2026
+
+- Scheduled Functions remind both players at 18:00 the day before, 07:00 on
+  match day and 17:00 if no score has been submitted (ADR-016; times
+  provisional). Duplicate-safe ids.
+- Admin workspace has **Announcements → New**: the `sendAnnouncement`
+  callable notifies every approved, active member (push via the existing
+  trigger) and writes an audit event.
+- Tests: 8 new Functions unit tests, 1 rules test (38 pass), 2 widget
+  tests, 3 new smoke checks (24/24 pass). The scheduled jobs are covered by
+  unit tests only; the emulator does not run schedules.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

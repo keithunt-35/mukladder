@@ -27,6 +27,10 @@ const {
 } = require('./challenge_eligibility');
 
 const { buildPushMessage, tokensToRemove } = require('./push_delivery');
+const {
+  planMatchReminders,
+  validateAnnouncement,
+} = require('./reminder_plan');
 
 initializeApp();
 const firestore = getFirestore();
@@ -1220,3 +1224,131 @@ exports.deliverPushNotification = onDocumentCreated(
     );
   },
 );
+
+// --- Match reminders (ADR-016) ---------------------------------------------
+
+async function sendMatchReminders(kind) {
+  const now = new Date();
+  const [challengeSnapshot, playerSnapshot] = await Promise.all([
+    firestore.collection('challenges').where('status', '==', 'accepted').get(),
+    firestore.collection('players').get(),
+  ]);
+  const namesById = {};
+  for (const doc of playerSnapshot.docs) {
+    const data = doc.data();
+    if (typeof data.displayName === 'string') {
+      namesById[doc.id] = data.displayName;
+      if (typeof data.userId === 'string') namesById[data.userId] = data.displayName;
+    }
+  }
+  const challenges = challengeSnapshot.docs.map((doc) => {
+    const data = doc.data();
+    return {
+      id: doc.id,
+      challengerId: data.challengerId,
+      challengedId: data.challengedId,
+      status: data.status,
+      proposedDate: toDateOrNull(data.proposedDate),
+      resultId: data.resultId ?? null,
+    };
+  });
+  const planned = planMatchReminders({ kind, now, challenges, namesById });
+  let sent = 0;
+  for (const reminder of planned) {
+    try {
+      // create() fails if the reminder already exists, so retries are safe.
+      await firestore.collection('notifications').doc(reminder.id).create({
+        recipientId: reminder.recipientId,
+        type: reminder.type,
+        title: reminder.title,
+        body: reminder.body,
+        entityId: reminder.challengeId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      sent++;
+    } catch (error) {
+      if (error.code !== 6) throw error; // 6 = ALREADY_EXISTS
+    }
+  }
+  console.log(`Match reminders (${kind}): ${sent} sent, ${planned.length - sent} already sent.`);
+  return { planned: planned.length, sent };
+}
+
+exports.remindMatchesTomorrow = onSchedule(
+  { schedule: 'every day 18:00', timeZone: 'Africa/Kampala' },
+  () => sendMatchReminders('dayBefore'),
+);
+
+exports.remindMatchDay = onSchedule(
+  { schedule: 'every day 07:00', timeZone: 'Africa/Kampala' },
+  () => sendMatchReminders('matchDay'),
+);
+
+exports.remindResultDue = onSchedule(
+  { schedule: 'every day 17:00', timeZone: 'Africa/Kampala' },
+  () => sendMatchReminders('resultDue'),
+);
+
+// --- Admin announcements -----------------------------------------------------
+
+exports.sendAnnouncement = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to send announcements.');
+  }
+  const adminId = request.auth.uid;
+  const adminSnapshot = await firestore.collection('users').doc(adminId).get();
+  if (adminSnapshot.data()?.role !== 'admin') {
+    throw new HttpsError('permission-denied', 'Only the Ladder Admin can send announcements.');
+  }
+  let announcement;
+  try {
+    announcement = validateAnnouncement(request.data);
+  } catch (error) {
+    throw new HttpsError('invalid-argument', error.message);
+  }
+
+  const usersSnapshot = await firestore.collection('users').get();
+  const recipients = usersSnapshot.docs
+    .filter((doc) => isApprovedUserProfile(doc.data()) && doc.data().status !== 'inactive')
+    .map((doc) => doc.id);
+
+  const announcementReference = firestore.collection('announcements').doc();
+  // Batches hold at most 500 writes; leave room for the two summary writes.
+  const chunkSize = 400;
+  for (let start = 0; start < recipients.length; start += chunkSize) {
+    const batch = firestore.batch();
+    for (const recipientId of recipients.slice(start, start + chunkSize)) {
+      batch.create(firestore.collection('notifications').doc(), {
+        recipientId,
+        type: 'announcement',
+        title: announcement.title,
+        body: announcement.body,
+        entityId: announcementReference.id,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+
+  const summary = firestore.batch();
+  summary.create(announcementReference, {
+    ...announcement,
+    sentBy: adminId,
+    recipientCount: recipients.length,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  summary.create(firestore.collection('auditEvents').doc(), {
+    actorId: adminId,
+    actorRole: 'admin',
+    eventType: 'announcementSent',
+    entityType: 'announcement',
+    entityId: announcementReference.id,
+    before: null,
+    after: { title: announcement.title, recipientCount: recipients.length },
+    reason: 'Admin announcement to members.',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await summary.commit();
+
+  return { announcementId: announcementReference.id, recipientCount: recipients.length };
+});

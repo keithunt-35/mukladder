@@ -34,6 +34,9 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
 - Admin vs Treasurer duties for disputes and walkovers; whether sign-in should
   keep the explicit role selector (ADR-009).
 
+- Confirm the reminder times (18:00 day before, 07:00 match day, 17:00 if
+  no score yet) — ADR-016.
+
 ## 5. Submission and release
 
 - Tag a release candidate after the smoke test; rehearse the demo; finish the

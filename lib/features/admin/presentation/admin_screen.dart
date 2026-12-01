@@ -17,6 +17,7 @@ import '../application/admin_registration_providers.dart';
 import '../domain/admin_player_points.dart';
 import '../domain/pending_registration.dart';
 import 'admin_summary_card.dart';
+import 'announcement_card.dart';
 
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
@@ -81,6 +82,8 @@ class AdminScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             const _AdminMembershipAlerts(),
+            const SizedBox(height: 12),
+            const AnnouncementCard(),
             const SizedBox(height: 12),
             const _PendingRegistrationQueue(),
             const SizedBox(height: 12),

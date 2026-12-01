@@ -109,6 +109,15 @@ record. Request IDs make retries idempotent. These manual points do not change
 ladder positions; point scoring from match outcomes remains unimplemented
 until the official rules are confirmed.
 
+### `announcements/{announcementId}`
+
+`title`, `body`, `sentBy`, `recipientCount`, `createdAt`. Written only by the
+`sendAnnouncement` callable; Admin-readable. Each recipient also gets a
+`notifications` document with `type: 'announcement'`.
+
+Match reminders are `notifications` documents with ids
+`reminder_{kind}_{challengeId}_{uid}` and `type: 'matchReminder_{kind}'`.
+
 ### `auditEvents/{eventId}`
 
 `actorId`, `actorRole`, `eventType`, `entityType`, `entityId`, `before`,
