@@ -18,6 +18,7 @@ import '../../notifications/application/notification_providers.dart';
 import '../../results/application/result_providers.dart';
 import '../../results/domain/player_match_history_entry.dart';
 import '../data/firebase_profile_photo_repository.dart';
+import '../../onboarding/presentation/onboarding_screen.dart';
 import 'player_avatar.dart';
 import 'player_insights.dart';
 
@@ -109,6 +110,14 @@ class ProfileScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 12),
           const _LanguageTile(),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('How the ladder works'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showHowTheLadderWorks(context),
+            ),
+          ),
           const SizedBox(height: 16),
           FilledButton.tonal(
             onPressed: () => signOutAndForgetDevice(ref, user.id),

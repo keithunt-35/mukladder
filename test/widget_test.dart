@@ -10,6 +10,7 @@ import 'package:mukladder/app/app.dart';
 import 'package:mukladder/app/presentation/date_labels.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:mukladder/features/players/application/ranking_history_providers.dart';
+import 'package:mukladder/features/players/data/ranking_history_repository.dart';
 import 'package:mukladder/features/players/domain/ranking_history_point.dart';
 import 'package:mukladder/app/platform/connectivity.dart';
 import 'package:mukladder/app/platform/device_actions.dart';
@@ -735,6 +736,65 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('opens another player\'s profile from the ladder', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _testApp(
+        currentUserId: 'directory-viewer',
+        matchHistory: [
+          PlayerMatchHistoryEntry(
+            challengeId: 'h1',
+            opponentId: 'player-2',
+            opponentName: 'Opponent',
+            score: '6-4, 6-3',
+            status: ResultStatus.confirmed,
+            challengeType: ChallengeType.normal,
+            playedAt: DateTime(2026, 11, 20),
+            viewerWon: true,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Opponent'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Player'), findsOneWidget);
+    expect(find.textContaining('#1 ·'), findsOneWidget);
+    expect(find.text('You vs this player'), findsOneWidget);
+    expect(find.text('You won 1, lost 0'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Current standings'), findsOneWidget);
+  });
+
+  testWidgets('searches the ladder by name', (tester) async {
+    await tester.pumpWidget(_testApp(currentUserId: 'search-viewer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search players'),
+      'opp',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Opponent'), findsOneWidget);
+    expect(find.text('Tugume Keith'), findsOneWidget); // hero card only
+
+    await tester.enterText(find.widgetWithText(TextField, 'opp'), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No players match "zzz"'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Opponent'), findsOneWidget);
+  });
+
   testWidgets('shares the standings as text', (tester) async {
     final actions = _FakeDeviceActions();
     await tester.pumpWidget(_testApp(deviceActions: actions));
@@ -986,8 +1046,9 @@ Widget _testApp({
       resultRepositoryProvider.overrideWith((ref) => resultsRepo),
       playerMatchHistoryProvider(currentUserId)
           .overrideWith((ref) async => matchHistory),
-      rankingHistoryProvider(currentUserId)
-          .overrideWith((ref) async => rankingHistory),
+      rankingHistoryRepositoryProvider.overrideWithValue(
+        _FixedRankingHistory(rankingHistory),
+      ),
       notificationRepositoryProvider.overrideWith(
         (ref) => InMemoryNotificationRepository(),
       ),
@@ -1227,4 +1288,13 @@ class _UnverifiedAuthService extends DemoAuthService {
 
   @override
   Future<bool> refreshEmailVerified() async => verified;
+}
+
+class _FixedRankingHistory implements RankingHistoryRepository {
+  const _FixedRankingHistory(this.points);
+
+  final List<RankingHistoryPoint> points;
+
+  @override
+  Future<List<RankingHistoryPoint>> getHistory(String playerId) async => points;
 }

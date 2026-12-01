@@ -232,6 +232,16 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   2 emulator checks for the join gate; 98 Flutter, 52 Functions and 38
   rules tests pass.
 
+## Player directory, ladder search and onboarding — 1 December 2026
+
+- Tap a player on the ladder to open their profile: position, weekly
+  movement, activity, ranking chart and your head-to-head record.
+- **Search players** box above the standings (positions unchanged).
+- Four-page intro on first launch (Skip / Next / Get started), reopened
+  from Profile → *How the ladder works* (ADR-022).
+- Tests: search filter, intro rule phrases, intro flow and skip, profile
+  navigation, ladder search; 105 Flutter tests pass.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

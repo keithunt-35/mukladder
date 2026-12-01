@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/app_brand.dart';
 import '../../../app/platform/device_actions.dart';
@@ -20,6 +21,7 @@ import '../../results/application/result_providers.dart';
 import '../../results/domain/match_result.dart';
 import '../application/ranking_providers.dart';
 import '../domain/ranking_entry.dart';
+import '../domain/ranking_search.dart';
 import '../domain/standings_share_text.dart';
 
 class LadderScreen extends ConsumerWidget {
@@ -170,7 +172,7 @@ class LadderScreen extends ConsumerWidget {
                 ),
                 data: (entries) => entries.isEmpty
                     ? const _EmptyRanking()
-                    : _RankingList(
+                    : _SearchableRanking(
                         entries: entries,
                         currentUserId: user.id,
                         cooldownStartedAt: cooldownStartedAt,
@@ -184,8 +186,8 @@ class LadderScreen extends ConsumerWidget {
   }
 }
 
-class _RankingList extends StatelessWidget {
-  const _RankingList({
+class _SearchableRanking extends StatefulWidget {
+  const _SearchableRanking({
     required this.entries,
     required this.currentUserId,
     required this.cooldownStartedAt,
@@ -196,8 +198,84 @@ class _RankingList extends StatelessWidget {
   final DateTime? cooldownStartedAt;
 
   @override
+  State<_SearchableRanking> createState() => _SearchableRankingState();
+}
+
+class _SearchableRankingState extends State<_SearchableRanking> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final currentPosition = _positionOf(entries, currentUserId);
+    final shown = filterRankingEntries(widget.entries, _query);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            hintText: 'Search players',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (shown.isEmpty)
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.search_off),
+              title: Text('No players match "${_query.trim()}"'),
+            ),
+          )
+        else
+          _RankingList(
+            entries: shown,
+            allEntries: widget.entries,
+            currentUserId: widget.currentUserId,
+            cooldownStartedAt: widget.cooldownStartedAt,
+          ),
+      ],
+    );
+  }
+}
+
+class _RankingList extends StatelessWidget {
+  const _RankingList({
+    required this.entries,
+    required this.allEntries,
+    required this.currentUserId,
+    required this.cooldownStartedAt,
+  });
+
+  /// Rows to show (possibly filtered by search).
+  final List<RankingEntry> entries;
+
+  /// The whole ladder, used for the viewer's own position.
+  final List<RankingEntry> allEntries;
+  final String currentUserId;
+  final DateTime? cooldownStartedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentPosition = _positionOf(allEntries, currentUserId);
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -214,6 +292,8 @@ class _RankingList extends StatelessWidget {
                 entries[index],
                 currentPosition!,
               ),
+              onOpen: () =>
+                  context.push('/players/${entries[index].player.id}'),
             ),
           ],
         ],
@@ -597,12 +677,14 @@ class _RankingRow extends StatelessWidget {
     required this.isCurrentPlayer,
     required this.currentPosition,
     required this.onChallenge,
+    required this.onOpen,
   });
 
   final RankingEntry entry;
   final bool isCurrentPlayer;
   final int? currentPosition;
   final VoidCallback onChallenge;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -617,92 +699,97 @@ class _RankingRow extends StatelessWidget {
     final eligible =
         canChallenge && _canNormalChallenge(position, entry.position);
 
-    return Container(
+    return Material(
       color: isCurrentPlayer
           ? colors.primaryContainer.withValues(alpha: 0.45)
-          : null,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          _RankBadge(position: entry.position),
-          const SizedBox(width: AppSpacing.md),
-          PlayerAvatar(
-            displayName: player.displayName,
-            photoUrl: player.photoUrl,
-            radius: 20,
+          : Colors.transparent,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        player.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (isCurrentPlayer) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        'You',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    _MovementIndicator(movement: entry.recentMovement()),
-                    Flexible(
-                      child: Text(
-                        activity,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (eligible)
-            Tooltip(
-              message: 'Challenge ${player.displayName}',
-              child: FilledButton.tonal(
-                onPressed: onChallenge,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(48, 40),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                ),
-                child: const Text('Challenge'),
+          child: Row(
+            children: [
+              _RankBadge(position: entry.position),
+              const SizedBox(width: AppSpacing.md),
+              PlayerAvatar(
+                displayName: player.displayName,
+                photoUrl: player.photoUrl,
+                radius: 20,
               ),
-            )
-          else if (canChallenge)
-            IconButton(
-              tooltip: 'Challenge ${player.displayName}',
-              onPressed: onChallenge,
-              icon: const Icon(Icons.more_horiz),
-            ),
-        ],
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            player.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (isCurrentPlayer) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            'You',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        _MovementIndicator(movement: entry.recentMovement()),
+                        Flexible(
+                          child: Text(
+                            activity,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (eligible)
+                Tooltip(
+                  message: 'Challenge ${player.displayName}',
+                  child: FilledButton.tonal(
+                    onPressed: onChallenge,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 40),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                    ),
+                    child: const Text('Challenge'),
+                  ),
+                )
+              else if (canChallenge)
+                IconButton(
+                  tooltip: 'Challenge ${player.displayName}',
+                  onPressed: onChallenge,
+                  icon: const Icon(Icons.more_horiz),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

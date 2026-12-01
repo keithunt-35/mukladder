@@ -393,3 +393,25 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Trade-offs:** Play Integrity needs the final app ID and a Play Console
   link. Until enforcement is on, App Check only collects metrics. The
   verification gate applies to the join request only.
+
+## ADR-022 — Player directory, ladder search and first-launch onboarding
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** Players could not look at another member's profile or find
+  someone in a long ladder, and new users had no explanation of how the
+  ladder works.
+- **Decision:** Tapping a ladder row opens `/players/{id}`: photo,
+  position, movement this week, last activity, the ranking-history chart
+  and the viewer's own head-to-head record against that player (players
+  may only read results of their own matches, so a member's full record is
+  not shown). The ladder has a name search that keeps real positions and
+  the viewer's challenge eligibility. A four-page intro runs once on first
+  launch (remembered with `shared_preferences`) and can be reopened from
+  Profile → *How the ladder works*. Its wording only restates rules the
+  app already enforces; a test checks those phrases.
+- **Reason:** No new dependencies or data; respects the existing security
+  rules.
+- **Trade-offs:** If the official rules change, the intro text must be
+  updated with the code. Other players' overall win/loss records would need
+  a server-maintained summary if wanted later.

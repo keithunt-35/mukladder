@@ -14,6 +14,8 @@ import '../features/invites/presentation/join_screen.dart';
 import '../features/ladder/presentation/ladder_screen.dart';
 import '../features/notifications/application/notification_providers.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
+import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/players/presentation/player_profile_screen.dart';
 import '../features/players/presentation/profile_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'app_shell.dart';
@@ -113,6 +115,8 @@ class _MukladderAppState extends ConsumerState<MukladderApp>
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       routerConfig: _router,
+      builder: (context, child) =>
+          OnboardingGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }
@@ -161,6 +165,11 @@ final GoRouter _router = GoRouter(
     ),
     GoRoute(path: '/admin', builder: (context, state) => const AdminScreen()),
     GoRoute(path: joinPath, builder: (context, state) => const JoinScreen()),
+    GoRoute(
+      path: '/players/:playerId',
+      builder: (context, state) =>
+          PlayerProfileScreen(playerId: state.pathParameters['playerId']!),
+    ),
     GoRoute(
       path: '/treasurer',
       builder: (context, state) => const TreasurerScreen(),

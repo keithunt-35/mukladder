@@ -72,7 +72,10 @@ Admin, native speakers, or a real phone.
   3.50.1) and the Kotlin Gradle Plugin warning from the Firebase plugins;
   upgrade the Firebase plugins at the same time.
 
-## 7. Translations and invites
+## 7. Translations, invites and intro
+
+- When the official rules are confirmed, re-check the onboarding wording in
+  `lib/features/onboarding/domain/onboarding_pages.dart`.
 
 - Have native speakers review `lib/l10n/app_sw.arb` and `app_lg.arb`, then
   move more screen text into the ARB files.
