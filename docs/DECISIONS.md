@@ -196,3 +196,23 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Trade-offs:** Vendor lock-in to Firebase remains for now. The repository,
   domain logic and ranking engine are kept framework-independent to make a
   later migration feasible.
+
+## ADR-013 — Security-rules tests with @firebase/rules-unit-testing
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** `firestore.rules` and `storage.rules` guard every
+  rule-sensitive write but had no automated tests, so a rules edit could
+  silently reopen direct client writes to challenges, results or rankings.
+- **Decision:** Add an isolated test package in `tests/rules/` using
+  `@firebase/rules-unit-testing` 5.x and its peer `firebase` 12.x (both Apache-2.0,
+  maintained by Google) with Node's built-in `node:test` runner. Run it with
+  `firebase emulators:exec`, which starts and stops the emulators for the
+  run. (firebase 13 requires Node 24; the project and Functions use Node 22.)
+  Keep it out of `functions/` so these dev-only packages are never part
+  of a Cloud Functions deployment.
+- **Reason:** Open-source, the official way to test Firebase rules, and no
+  extra test framework is needed.
+- **Trade-offs:** Running the tests needs Java and the Firestore and Storage
+  emulator downloads (free but not open source); CI downloads them on each
+  run.

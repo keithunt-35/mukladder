@@ -11,6 +11,27 @@ flutter analyze
 flutter test
 ```
 
+Cloud Functions unit tests:
+
+```text
+cd functions && npm test
+```
+
+Security-rules tests (starts and stops the Firestore and Storage emulators;
+needs Java):
+
+```text
+cd tests/rules && npm install && npm test
+```
+
+End-to-end emulator smoke test (start the emulators and seed first):
+
+```text
+firebase emulators:start --project mukladder-4351c
+node scripts/create-test-users.js
+node scripts/smoke-test-emulator.js
+```
+
 Run the smallest relevant command while developing, then run all applicable
 checks before completing a feature. Record actual outcomes in
 [PROGRESS.md](PROGRESS.md).
@@ -34,6 +55,9 @@ rejected writes and unauthorized role/ranking mutations.
 
 ## Current baseline
 
-The repository currently contains domain, repository and widget tests for the
-local demo workflow. Firebase, emulator and device integration checks are not
-yet configured.
+- Flutter: domain, presentation-helper and widget tests (including a 200%
+  text-scale layout check).
+- Cloud Functions: pure rule and planning modules (`functions/*.test.js`).
+- Security rules: `tests/rules` (Firestore and Storage), also run in CI.
+- Emulator smoke test: `scripts/smoke-test-emulator.js` (manual).
+- Not yet automated: on-device integration tests.

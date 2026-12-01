@@ -126,6 +126,15 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   denying direct challenge, result and push-token writes. Result: 20 passed.
 - Fixed the runbook: Firebase CLI 15 has no `--host` flag.
 
+## Security-rules tests — 1 December 2026
+
+- Added `tests/rules/` (ADR-013): 35 tests with `@firebase/rules-unit-testing`
+  for Firestore (users, players, challenges, results, rankings, points, audit,
+  notifications, push tokens) and Storage (profile photos). Run with
+  `cd tests/rules && npm test`; the emulators start and stop automatically.
+  Result: 35 passed. A deliberately loosened rankings rule was caught.
+- CI gained a `security-rules` job running the same tests.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
@@ -134,7 +143,7 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   test on real phones (the emulator smoke test passes).
 - Matches with no result after the 8 p.m. deadline, and walkovers
   (Rules 7–9), are not automated; the exact consequences need confirming.
-- Firestore rules and Cloud Functions have no emulator-backed tests yet.
+- Cloud Functions are covered by the emulator smoke script, not by CI.
 - Real-user usability sessions are not documented as completed.
 
 ## Next

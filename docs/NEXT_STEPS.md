@@ -13,12 +13,10 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
   checks). Still to do: click through the same flow in the Android app
   against the emulator, including the new ladder and challenge screens.
 
-## 2. Add emulator-backed tests
+## 2. Optional: run the Functions smoke test in CI
 
-- Firestore rules tests (deny direct challenge/result/ranking writes, push
-  token ownership) and callable tests for `createChallenge`,
-  `submitMatchResult` and `confirmMatchResult`. Candidate library:
-  `@firebase/rules-unit-testing` (Apache-2.0); record an ADR first.
+- Rules tests run in CI. `scripts/smoke-test-emulator.js` could also run in
+  CI with `firebase emulators:exec` after seeding.
 
 ## 3. Deploy (owner action)
 
