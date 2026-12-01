@@ -2,6 +2,8 @@ const { initializeApp } = require('firebase-admin/app');
 const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 
 const {
   calculatePositionsAfterInsertion,
@@ -23,6 +25,8 @@ const {
   validateChallengePlacement,
   validateResultSubmissionTime,
 } = require('./challenge_eligibility');
+
+const { buildPushMessage, tokensToRemove } = require('./push_delivery');
 
 initializeApp();
 const firestore = getFirestore();
@@ -1144,5 +1148,34 @@ exports.applyInactivityDrops = onSchedule(
         createdAt: FieldValue.serverTimestamp(),
       });
     });
+  },
+);
+
+// Delivers every in-app notification as a push notification to the
+// recipient's registered devices, and removes tokens FCM reports as dead.
+// Push is best-effort: the in-app notification list is the source of truth.
+exports.deliverPushNotification = onDocumentCreated(
+  'notifications/{notificationId}',
+  async (event) => {
+    const notification = event.data?.data();
+    const recipientId = notification?.recipientId;
+    if (typeof recipientId !== 'string' || recipientId.length === 0) {
+      return;
+    }
+    const tokensReference = firestore
+      .collection('users')
+      .doc(recipientId)
+      .collection('pushTokens');
+    const tokenSnapshot = await tokensReference.get();
+    const tokens = tokenSnapshot.docs.map((doc) => doc.data().token ?? doc.id);
+    const message = buildPushMessage(notification, tokens);
+    if (!message) {
+      return;
+    }
+    const response = await getMessaging().sendEachForMulticast(message);
+    const stale = tokensToRemove(message.tokens, response.responses);
+    await Promise.all(
+      stale.map((token) => tokensReference.doc(token).delete()),
+    );
   },
 );

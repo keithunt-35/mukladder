@@ -86,6 +86,15 @@ class _MukladderAppState extends ConsumerState<MukladderApp>
     }
   }
 
+  Future<void> _registerPushToken(String userId) async {
+    try {
+      await ref.read(pushTokenRepositoryProvider).register(userId);
+    } catch (error) {
+      // Push is optional: the in-app notification list still works.
+      debugPrint('Push token registration skipped: $error');
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -102,6 +111,7 @@ class _MukladderAppState extends ConsumerState<MukladderApp>
         } else if (_activityUserId != user.id) {
           _activityUserId = user.id;
           unawaited(_recordActivity());
+          unawaited(_registerPushToken(user.id));
         }
       });
     });
@@ -1041,7 +1051,7 @@ class ProfileScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 16),
           FilledButton.tonal(
-            onPressed: () => ref.read(authServiceProvider).signOut(),
+            onPressed: () => signOutAndForgetDevice(ref, user.id),
             child: const Text('Sign out'),
           ),
         ],
@@ -1343,7 +1353,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       } else {
         final user = await service.signIn(email: email, password: password);
         if (user.role != _signInRole) {
-          await service.signOut();
+          await signOutAndForgetDevice(ref, user.id);
           throw StateError(
             'This account is registered as ${user.role.label}. '
             'Choose ${user.role.label} sign-in and try again.',

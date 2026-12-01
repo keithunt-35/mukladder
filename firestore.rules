@@ -93,6 +93,20 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && activityTimestampIsServerTime());
       allow delete: if false;
+
+      // This user's device push tokens. Read by Cloud Functions to deliver
+      // push notifications; users may only manage their own.
+      match /pushTokens/{token} {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly([
+            'token',
+            'platform',
+            'updatedAt'
+          ])
+          && request.resource.data.token == token
+          && request.resource.data.updatedAt == request.time;
+      }
     }
 
     match /players/{playerId} {
