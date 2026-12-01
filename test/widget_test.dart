@@ -322,7 +322,7 @@ void main() {
     await tester.pumpWidget(_testApp(rankingStream: controller.stream));
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading standings'), findsOneWidget);
 
     controller.add(_rankingEntries);
     await tester.pumpAndSettle();

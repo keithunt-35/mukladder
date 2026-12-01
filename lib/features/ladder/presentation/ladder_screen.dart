@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/date_labels.dart';
+import '../../../app/presentation/empty_state.dart';
 import '../../../app/presentation/match_date_picker.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../auth/application/auth_providers.dart';
@@ -74,77 +75,92 @@ class LadderScreen extends ConsumerWidget {
       }
     }
 
+    Future<void> refresh() async {
+      ref
+        ..invalidate(rankingProvider)
+        ..invalidate(challengesProvider)
+        ..invalidate(resultsProvider);
+      try {
+        await ref
+            .read(rankingProvider.future)
+            .timeout(const Duration(seconds: 10));
+      } catch (_) {
+        // The error state below already explains what went wrong.
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: const AppBrandLockup(compact: true)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          if (isPendingPlayer) ...[
-            Text(
-              'Player dashboard',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            MembershipCard(user: user),
-            const SizedBox(height: 16),
-          ],
-          _LadderHero(
-            displayName: user.displayName,
-            playerPosition: ranking?.maybeWhen(
-              data: (entries) => _positionOf(entries, user.id),
-              orElse: () => null,
-            ),
-            playerCount: ranking?.maybeWhen(
-              data: (entries) => entries.length,
-              orElse: () => null,
-            ),
+      body: RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.xl,
           ),
-          const SizedBox(height: 24),
-          if (isPendingPlayer) ...[
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.lock_outline),
-                title: Text('Member standings are for approved players'),
-                subtitle: Text(
-                  'The member list and ladder standings will be available '
-                  'after an Admin approves your registration.',
+          children: [
+            if (isPendingPlayer) ...[
+              Text(
+                'Player dashboard',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              MembershipCard(user: user),
+              const SizedBox(height: 16),
+            ],
+            _LadderHero(
+              displayName: user.displayName,
+              playerPosition: ranking?.maybeWhen(
+                data: (entries) => _positionOf(entries, user.id),
+                orElse: () => null,
+              ),
+              playerCount: ranking?.maybeWhen(
+                data: (entries) => entries.length,
+                orElse: () => null,
+              ),
+              cooldownStartedAt: cooldownStartedAt,
+            ),
+            const SizedBox(height: 24),
+            if (isPendingPlayer) ...[
+              const Card(
+                child: ListTile(
+                  leading: Icon(Icons.lock_outline),
+                  title: Text('Member standings are for approved players'),
+                  subtitle: Text(
+                    'The member list and ladder standings will be available '
+                    'after an Admin approves your registration.',
+                  ),
                 ),
               ),
-            ),
-          ] else ...[
-            Text(
-              'Current standings',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Standings follow the ranking feed configured for this tournament.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ranking!.when(
-              loading: () => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: CircularProgressIndicator(),
+            ] else ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  'Current standings',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-              error: (error, stackTrace) =>
-                  _RankingError(onRetry: () => ref.invalidate(rankingProvider)),
-              data: (entries) => entries.isEmpty
-                  ? const _EmptyRanking()
-                  : _RankingList(
-                      entries: entries,
-                      currentUserId: user.id,
-                      cooldownStartedAt: cooldownStartedAt,
-                    ),
-            ),
+              const SizedBox(height: AppSpacing.md),
+              ranking!.when(
+                loading: () => const _RankingSkeleton(),
+                error: (error, stackTrace) => _RankingError(
+                  onRetry: () => ref.invalidate(rankingProvider),
+                ),
+                data: (entries) => entries.isEmpty
+                    ? const _EmptyRanking()
+                    : _RankingList(
+                        entries: entries,
+                        currentUserId: user.id,
+                        cooldownStartedAt: cooldownStartedAt,
+                      ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -164,83 +180,91 @@ class _RankingList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentPosition = _positionOf(entries, currentUserId);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ...entries.map((entry) {
-          final isCurrentPlayer = entry.player.id == currentUserId;
-          final canChallenge = !isCurrentPlayer && currentPosition != null;
-          return Card(
-            color: isCurrentPlayer
-                ? Theme.of(context).colorScheme.primaryContainer
-                : null,
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 6,
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var index = 0; index < entries.length; index++) ...[
+            if (index > 0) const Divider(),
+            _RankingRow(
+              entry: entries[index],
+              isCurrentPlayer: entries[index].player.id == currentUserId,
+              currentPosition: currentPosition,
+              onChallenge: () => _chooseChallengeType(
+                context,
+                entries[index],
+                currentPosition!,
               ),
-              leading: SizedBox(
-                width: 84,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _RankBadge(position: entry.position),
-                    const SizedBox(width: 4),
-                    PlayerAvatar(
-                      displayName: entry.player.displayName,
-                      photoUrl: entry.player.photoUrl,
-                      radius: 19,
-                    ),
-                  ],
-                ),
-              ),
-              title: Text(
-                entry.player.displayName,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                entry.player.lastActivityAt == null
-                    ? 'No recorded activity'
-                    : 'Active ${friendlyAgo(entry.player.lastActivityAt!).toLowerCase()}',
-              ),
-              trailing: canChallenge
-                  ? PopupMenuButton<String>(
-                      tooltip: 'Challenge ${entry.player.displayName}',
-                      icon: const Icon(Icons.more_vert),
-                      onSelected: (action) {
-                        if (action == 'normal') {
-                          _showChallengeDialog(
-                            context,
-                            entry,
-                            currentUserId,
-                            currentPosition,
-                            cooldownStartedAt,
-                          );
-                        } else {
-                          _createGodChallenge(context, entry, currentUserId);
-                        }
-                      },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: 'normal',
-                          child: Text('Normal challenge'),
-                        ),
-                        PopupMenuItem(
-                          value: 'god',
-                          child: Text('G.O.D. challenge'),
-                        ),
-                      ],
-                    )
-                  : Text(
-                      isCurrentPlayer ? 'You' : 'Join the ladder to challenge',
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
             ),
-          );
-        }),
-      ],
+          ],
+        ],
+      ),
     );
+  }
+
+  Future<void> _chooseChallengeType(
+    BuildContext context,
+    RankingEntry entry,
+    int currentPosition,
+  ) async {
+    final normalAllowed = _canNormalChallenge(currentPosition, entry.position);
+    final choice = await showModalBottomSheet<ChallengeType>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                0,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                'Challenge ${entry.player.displayName}',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            ListTile(
+              enabled: normalAllowed,
+              leading: const Icon(Icons.sports_tennis),
+              title: const Text('Normal challenge'),
+              subtitle: Text(
+                normalAllowed
+                    ? 'Win to take their position.'
+                    : 'Only for players up to four places above you.',
+              ),
+              onTap: () => Navigator.pop(context, ChallengeType.normal),
+            ),
+            ListTile(
+              leading: const Icon(Icons.handshake_outlined),
+              title: const Text('G.O.D. challenge'),
+              subtitle: const Text('Needs their agreement to play.'),
+              onTap: () => Navigator.pop(context, ChallengeType.god),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || choice == null) {
+      return;
+    }
+    if (choice == ChallengeType.normal) {
+      await _showChallengeDialog(
+        context,
+        entry,
+        currentUserId,
+        currentPosition,
+        cooldownStartedAt,
+      );
+    } else {
+      await _createGodChallenge(context, entry, currentUserId);
+    }
   }
 
   Future<void> _createGodChallenge(
@@ -382,6 +406,12 @@ class _RankingList extends StatelessWidget {
   }
 }
 
+/// Normal challenges may target players one to four places above.
+bool _canNormalChallenge(int challengerPosition, int targetPosition) {
+  final gap = challengerPosition - targetPosition;
+  return gap >= 1 && gap <= 4;
+}
+
 int? _positionOf(List<RankingEntry> entries, String playerId) {
   for (final entry in entries) {
     if (entry.player.id == playerId) {
@@ -396,17 +426,37 @@ class _LadderHero extends StatelessWidget {
     required this.displayName,
     required this.playerPosition,
     required this.playerCount,
+    required this.cooldownStartedAt,
   });
 
   final String displayName;
   final int? playerPosition;
   final int? playerCount;
+  final DateTime? cooldownStartedAt;
+
+  String? _statusLine(DateTime now) {
+    final cooldownEnds = cooldownStartedAt?.add(const Duration(days: 2));
+    if (cooldownEnds != null && cooldownEnds.isAfter(now)) {
+      return 'Challenge cooldown ends ${friendlyDateTime(cooldownEnds, now: now)}';
+    }
+    final position = playerPosition;
+    if (position == null) {
+      return null;
+    }
+    if (position == 1) {
+      return 'You are at the top of the ladder.';
+    }
+    final highest = position - 4 < 1 ? 1 : position - 4;
+    return highest == position - 1
+        ? 'You can challenge #$highest.'
+        : 'You can challenge #$highest to #${position - 1}.';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final statusLine = _statusLine(DateTime.now());
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         borderRadius: AppRadii.heroRadius,
         gradient: const LinearGradient(
@@ -439,7 +489,6 @@ class _LadderHero extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(Icons.sports_tennis, color: AppColors.accent),
             ],
           ),
           const SizedBox(height: 24),
@@ -467,10 +516,28 @@ class _LadderHero extends StatelessWidget {
                 label: 'PLAYERS',
                 value: playerCount?.toString() ?? '—',
               ),
-              const Spacer(),
-              Icon(Icons.trending_up, color: colors.tertiary),
             ],
           ),
+          if (statusLine != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: AppRadii.controlRadius,
+              ),
+              child: Text(
+                statusLine,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -506,6 +573,164 @@ class _HeroStat extends StatelessWidget {
   }
 }
 
+class _RankingRow extends StatelessWidget {
+  const _RankingRow({
+    required this.entry,
+    required this.isCurrentPlayer,
+    required this.currentPosition,
+    required this.onChallenge,
+  });
+
+  final RankingEntry entry;
+  final bool isCurrentPlayer;
+  final int? currentPosition;
+  final VoidCallback onChallenge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final player = entry.player;
+    final activity = player.lastActivityAt == null
+        ? 'No recorded activity'
+        : 'Active ${friendlyAgo(player.lastActivityAt!).toLowerCase()}';
+    final position = currentPosition;
+    final canChallenge = !isCurrentPlayer && position != null;
+    final eligible =
+        canChallenge && _canNormalChallenge(position, entry.position);
+
+    return Container(
+      color: isCurrentPlayer
+          ? colors.primaryContainer.withValues(alpha: 0.45)
+          : null,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          _RankBadge(position: entry.position),
+          const SizedBox(width: AppSpacing.md),
+          PlayerAvatar(
+            displayName: player.displayName,
+            photoUrl: player.photoUrl,
+            radius: 20,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        player.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (isCurrentPlayer) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        'You',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    _MovementIndicator(movement: entry.recentMovement()),
+                    Flexible(
+                      child: Text(
+                        activity,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (eligible)
+            Tooltip(
+              message: 'Challenge ${player.displayName}',
+              child: FilledButton.tonal(
+                onPressed: onChallenge,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(48, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                ),
+                child: const Text('Challenge'),
+              ),
+            )
+          else if (canChallenge)
+            IconButton(
+              tooltip: 'Challenge ${player.displayName}',
+              onPressed: onChallenge,
+              icon: const Icon(Icons.more_horiz),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MovementIndicator extends StatelessWidget {
+  const _MovementIndicator({required this.movement});
+
+  final int movement;
+
+  @override
+  Widget build(BuildContext context) {
+    if (movement == 0) {
+      return const SizedBox.shrink();
+    }
+    final colors = Theme.of(context).colorScheme;
+    final up = movement > 0;
+    final places = movement.abs();
+    final color = up ? colors.primary : colors.error;
+    return Semantics(
+      label:
+          '${up ? 'Up' : 'Down'} $places '
+          '${places == 1 ? 'place' : 'places'} this week',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.sm),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              up ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+              size: 20,
+              color: color,
+            ),
+            Text(
+              '$places',
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RankBadge extends StatelessWidget {
   const _RankBadge({required this.position});
 
@@ -513,19 +738,82 @@ class _RankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final highlighted = position <= 3;
-    return CircleAvatar(
-      radius: 19,
-      backgroundColor: highlighted
-          ? colors.tertiaryContainer
-          : colors.surfaceContainerHighest,
-      foregroundColor: highlighted
-          ? colors.onTertiaryContainer
-          : colors.onSurfaceVariant,
-      child: Text(
-        '$position',
-        style: const TextStyle(fontWeight: FontWeight.w800),
+    final medal = switch (position) {
+      1 => AppColors.gold,
+      2 => AppColors.silver,
+      3 => AppColors.bronze,
+      _ => null,
+    };
+    final text = Text(
+      '$position',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w800,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: medal == null ? null : Colors.black87,
+      ),
+    );
+    return Semantics(
+      label: 'Position $position',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: medal == null
+            ? Center(child: text)
+            : DecoratedBox(
+                decoration: BoxDecoration(color: medal, shape: BoxShape.circle),
+                child: Center(child: text),
+              ),
+      ),
+    );
+  }
+}
+
+class _RankingSkeleton extends StatelessWidget {
+  const _RankingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final shade = Theme.of(context).colorScheme.surfaceContainerHighest;
+    Widget bar(double width) => Container(
+      width: width,
+      height: 12,
+      decoration: BoxDecoration(
+        color: shade,
+        borderRadius: AppRadii.chipRadius,
+      ),
+    );
+    return Semantics(
+      label: 'Loading standings',
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (var index = 0; index < 5; index++) ...[
+              if (index > 0) const Divider(),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Row(
+                  children: [
+                    CircleAvatar(radius: 16, backgroundColor: shade),
+                    const SizedBox(width: AppSpacing.md),
+                    CircleAvatar(radius: 20, backgroundColor: shade),
+                    const SizedBox(width: AppSpacing.md),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        bar(140),
+                        const SizedBox(height: AppSpacing.sm),
+                        bar(90),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -536,14 +824,10 @@ class _EmptyRanking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      child: ListTile(
-        leading: Icon(Icons.people_outline),
-        title: Text('No ranking data yet'),
-        subtitle: Text(
-          'Players will appear here when the ladder is populated.',
-        ),
-      ),
+    return const EmptyState(
+      icon: Icons.emoji_events_outlined,
+      title: 'No ranking data yet',
+      message: 'Players will appear here once the ladder is set up.',
     );
   }
 }
@@ -555,13 +839,12 @@ class _RankingError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.error_outline),
-        title: const Text('Unable to load ranking'),
-        subtitle: const Text('Please try again.'),
-        trailing: TextButton(onPressed: onRetry, child: const Text('Retry')),
-      ),
+    return EmptyState(
+      icon: Icons.cloud_off_outlined,
+      title: 'Unable to load ranking',
+      message: 'Check your connection and try again.',
+      actionLabel: 'Retry',
+      onAction: onRetry,
     );
   }
 }

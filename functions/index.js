@@ -936,6 +936,7 @@ exports.confirmMatchResult = onCall(async (request) => {
       }
       transaction.update(doc.ref, {
         position: nextPos,
+        previousPosition: previous.position,
         effectiveAt: FieldValue.serverTimestamp(),
         sourceResultId: resultId,
         version: (Number.isInteger(previous.version) ? previous.version : 0) + 1,
@@ -1114,6 +1115,7 @@ exports.applyInactivityDrops = onSchedule(
         const previous = doc.data();
         transaction.update(doc.ref, {
           position: nextPos,
+          previousPosition: previous.position,
           effectiveAt: FieldValue.serverTimestamp(),
           sourceResultId: null,
           version: (Number.isInteger(previous.version) ? previous.version : 0) + 1,

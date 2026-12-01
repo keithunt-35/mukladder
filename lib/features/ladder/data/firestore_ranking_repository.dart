@@ -88,6 +88,8 @@ class FirestoreRankingRepository implements RankingRepository {
     final playerData = playersById[playerId] ?? const <String, dynamic>{};
     return RankingEntry(
       position: (data['position'] as num).toInt(),
+      previousPosition: (data['previousPosition'] as num?)?.toInt(),
+      movedAt: _dateFrom(data['effectiveAt']),
       player: Player(
         id: playerId,
         displayName:
