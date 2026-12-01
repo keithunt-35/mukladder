@@ -114,8 +114,99 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => signOutAndForgetDevice(ref, user.id),
             child: Text(AppLocalizations.of(context).signOut),
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => _confirmDeleteAccount(context, ref),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete account'),
+          ),
         ],
       ),
+    );
+  }
+}
+
+Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (_) => const DeleteAccountDialog(),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(authServiceProvider).deleteAccount();
+    ref.invalidate(authStateProvider);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Your account has been deleted.')),
+    );
+  } on StateError catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(error.message)));
+  }
+}
+
+/// Explains what deletion removes and asks the user to type DELETE.
+class DeleteAccountDialog extends StatefulWidget {
+  const DeleteAccountDialog({super.key});
+
+  @override
+  State<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
+  final _confirmation = TextEditingController();
+
+  @override
+  void dispose() {
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _confirmation.text.trim().toUpperCase() == 'DELETE';
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This permanently removes your sign-in, name, email, photo, '
+              'devices and notifications. It cannot be undone.\n\n'
+              'Past match results stay in the ladder history without your '
+              'name. If you hold a ladder position it is shown as '
+              '"Former player" until the Ladder Admin decides what happens '
+              'to it. Finish any open challenges first.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _confirmation,
+              autocorrect: false,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Type DELETE to confirm',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
+          onPressed: ready ? () => Navigator.of(context).pop(true) : null,
+          child: const Text('Delete account'),
+        ),
+      ],
     );
   }
 }

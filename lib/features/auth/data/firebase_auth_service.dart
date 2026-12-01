@@ -1,3 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -249,4 +251,25 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signOut() => _firebaseAuth.signOut();
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (error) {
+      // Do not reveal whether an account exists for this address.
+      if (error.code != 'user-not-found') rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    try {
+      await FirebaseFunctions.instance.httpsCallable('deleteMyAccount').call();
+    } on FirebaseFunctionsException catch (error) {
+      throw StateError(error.message ?? 'Could not delete your account.');
+    }
+    // The server removed the Auth user; clear the local session too.
+    await _firebaseAuth.signOut();
+  }
 }

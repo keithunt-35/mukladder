@@ -1,0 +1,6 @@
+# Copy to android/key.properties (git-ignored) and fill in your own values.
+# Never commit key.properties or the .jks file. See docs/RELEASE.md.
+storePassword=CHOOSE_A_STRONG_PASSWORD
+keyPassword=CHOOSE_A_STRONG_PASSWORD
+keyAlias=upload
+storeFile=/Users/you/keys/mukladder-upload.jks

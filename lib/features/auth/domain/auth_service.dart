@@ -19,4 +19,12 @@ abstract interface class AuthService {
   Future<void> recordActivity();
 
   Future<void> signOut();
+
+  /// Emails a password-reset link. Completes normally whether or not an
+  /// account exists for [email], so the app never reveals who is a member.
+  Future<void> sendPasswordReset({required String email});
+
+  /// Permanently deletes the signed-in account through the server
+  /// (`deleteMyAccount`), then signs out.
+  Future<void> deleteAccount();
 }

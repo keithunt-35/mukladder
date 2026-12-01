@@ -202,6 +202,35 @@ async function positions() {
   );
   check("rules stop a user writing someone else's push token", otherToken.status === 403, `HTTP ${otherToken.status}`);
 
+  // --- Account deletion -----------------------------------------------------
+  const blocked = await call(p2, 'deleteMyAccount', {});
+  check('deletion is blocked while challenges are open',
+    /challenges in progress/.test(blocked.error?.message ?? ''), blocked.error?.message);
+
+  const gone = await call(pending, 'deleteMyAccount', {});
+  check('an unranked player can delete their account', gone.result?.deleted === true,
+    JSON.stringify(gone.error ?? gone.result));
+  const pendingProfile = await db.collection('users').doc(pending.uid).get();
+  const pendingPlayer = await db.collection('players').doc(pending.uid).get();
+  check('their profile and player record are removed', !pendingProfile.exists && !pendingPlayer.exists);
+  let signInFails = false;
+  try { await signIn('pending@mukladder.test'); } catch { signInFails = true; }
+  check('their sign-in no longer works', signInFails);
+
+  const p3 = await signIn('player3@mukladder.test');
+  const p3Before = (await db.collection('rankings').doc(p3.uid).get()).data();
+  const ranked = await call(p3, 'deleteMyAccount', {});
+  check('a ranked player can delete their account', ranked.result?.rankingPositionKept === true,
+    JSON.stringify(ranked.error ?? ranked.result));
+  const p3Player = (await db.collection('players').doc(p3.uid).get()).data();
+  const p3After = (await db.collection('rankings').doc(p3.uid).get()).data();
+  check('their slot is anonymised and the position is unchanged',
+    p3Player?.displayName === 'Former player' && !p3Player.photoUrl
+      && p3After?.position === p3Before?.position);
+  const adminNotice = await db.collection('notifications')
+    .where('type', '==', 'playerAccountDeleted').where('entityId', '==', p3.uid).get();
+  check('the Admin is told to decide on the position', !adminNotice.empty);
+
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

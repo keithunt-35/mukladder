@@ -208,6 +208,11 @@ void main() {
     await tester.tap(find.text('Admin'));
     await tester.enterText(find.byType(TextField).at(0), 'admin@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'password123');
+    await tester.scrollUntilVisible(
+      find.text('Sign in'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
@@ -295,6 +300,11 @@ void main() {
     await tester.tap(find.text('Admin'));
     await tester.enterText(find.byType(TextField).at(0), 'admin@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'password123');
+    await tester.scrollUntilVisible(
+      find.text('Sign in'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
@@ -642,6 +652,39 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('deletes the account only after typing DELETE', (tester) async {
+    final auth = _DeletingAuthService();
+    await tester.pumpWidget(
+      _testApp(currentUserId: 'deleting-user', authService: auth),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Delete account'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete your account?'), findsOneWidget);
+    final confirm = find.widgetWithText(FilledButton, 'Delete account');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'delete');
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(auth.deleted, isTrue);
+    expect(find.text('Your account has been deleted.'), findsOneWidget);
+
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('shares the standings as text', (tester) async {
     final actions = _FakeDeviceActions();
     await tester.pumpWidget(_testApp(deviceActions: actions));
@@ -836,6 +879,7 @@ Widget _testApp({
   List<RankingHistoryPoint> rankingHistory = const [],
   DeviceActions? deviceActions,
   bool online = true,
+  DemoAuthService? authService,
 }) {
   final challengeRepo =
       challengeRepository ??
@@ -860,7 +904,9 @@ Widget _testApp({
           paymentReference: paymentReference,
         ),
       ),
-      authServiceProvider.overrideWith((ref) => DemoAuthService()),
+      authServiceProvider.overrideWith(
+        (ref) => authService ?? DemoAuthService(),
+      ),
       onlineStatusProvider.overrideWith((ref) => Stream.value(online)),
       deviceActionsProvider.overrideWithValue(
         deviceActions ?? _FakeDeviceActions(),
@@ -1113,4 +1159,11 @@ class _FakeDeviceActions extends DeviceActions {
   }) async {
     sharedFiles.add(fileName);
   }
+}
+
+class _DeletingAuthService extends DemoAuthService {
+  bool deleted = false;
+
+  @override
+  Future<void> deleteAccount() async => deleted = true;
 }

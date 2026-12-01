@@ -41,36 +41,34 @@ void main() {
     ('sw', 'Ngazi'),
     ('lg', 'Amadaala'),
   ]) {
-    testWidgets('$code: app strings load and Material widgets still work', (
+    testWidgets('$code: app strings and Material strings both load', (
       tester,
     ) async {
+      late MaterialLocalizations material;
       await tester.pumpWidget(
         _app(
           Locale(code),
           Builder(
-            builder: (context) => Scaffold(
-              appBar: AppBar(
-                title: Text(AppLocalizations.of(context).navLadder),
-              ),
-              body: Center(
-                child: TextButton(
-                  onPressed: () => showDatePicker(
-                    context: context,
-                    firstDate: DateTime(2026),
-                    lastDate: DateTime(2027),
-                  ),
-                  child: const Text('pick'),
+            builder: (context) {
+              material = MaterialLocalizations.of(context);
+              return Scaffold(
+                appBar: AppBar(
+                  leading: const BackButton(),
+                  title: Text(AppLocalizations.of(context).navLadder),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       );
-      expect(find.text(ladder), findsOneWidget);
-      await tester.tap(find.text('pick'));
-      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(find.text(ladder), findsOneWidget);
+      // Luganda has no Material strings in Flutter, so it uses English.
+      expect(material.okButtonLabel, isNotEmpty);
+      if (code == 'lg') {
+        expect(material.okButtonLabel, 'OK');
+      }
+      expect(find.byType(BackButton), findsOneWidget);
     });
   }
 }

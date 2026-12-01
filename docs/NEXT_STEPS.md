@@ -34,6 +34,10 @@ Admin, native speakers, or a real phone.
 
 ## 4. Confirm rule ambiguities with the Ladder Admin / lecturer
 
+- What happens to a ranked player's position when they delete their
+  account or leave (currently: unchanged, shown as "Former player", Admin
+  notified — ADR-020).
+
 - Obtain the MUK Ladder Rules, 2025 source document.
 - What happens when no result is submitted by 8 p.m., and walkovers /
   unfinished matches (Rules 7–9); then automate them with a scheduled job.
@@ -45,6 +49,10 @@ Admin, native speakers, or a real phone.
   no score yet) — ADR-016.
 
 ## 5. Submission and release
+
+- Google Play: choose the permanent app ID and register it in Firebase,
+  create the upload key, write a privacy policy and fill in the Data
+  safety form — see `docs/RELEASE.md`.
 
 - Tag a release candidate after the smoke test; rehearse the demo; finish the
   report, architecture diagram and peer-evaluation forms; run usability

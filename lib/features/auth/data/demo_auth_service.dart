@@ -45,4 +45,10 @@ class DemoAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> deleteAccount() async {}
 }

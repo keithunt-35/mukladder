@@ -338,3 +338,31 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   drafted without a native speaker and must be reviewed before release;
   most screens remain English until more strings are moved into the ARB
   files.
+
+## ADR-020 — Password reset, self-service account deletion, release signing
+
+- **Date:** 2026-12-01
+- **Status:** Accepted (handling of a departed player's ladder position
+  pending Ladder Admin confirmation)
+- **Problem:** Users could not recover a forgotten password; Google Play
+  requires in-app account deletion; release builds were signed with the
+  debug key.
+- **Decision:**
+  - *Password reset* uses Firebase Auth's reset email from the sign-in form.
+    The app shows the same message whether or not the address has an
+    account.
+  - *Account deletion* is a `deleteMyAccount` callable. It removes the Auth
+    user, `users/{uid}`, push tokens, the user's notifications and profile
+    photos, and records an audit event. Unranked players' `players` record
+    is deleted. A ranked player's record is replaced by an anonymous
+    "Former player" entry and their position is **not changed**: the
+    official rules do not say what happens when a player leaves, so the
+    Admin is notified to decide. Deletion is refused while the user has
+    open challenges, and for the only Admin.
+  - *Release signing* reads git-ignored `android/key.properties`; without
+    it the release build warns and uses the debug key. Steps are in
+    `docs/RELEASE.md`.
+- **Reason:** Standard, free Firebase features; keeps ranking changes
+  rule-based and server-side; no secrets in the repository.
+- **Trade-offs:** A "Former player" can hold a ladder slot until the Admin
+  acts. Match records keep the anonymous user id for auditability.

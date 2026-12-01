@@ -34,6 +34,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   AppRole _signInRole = AppRole.player;
   bool _busy = false;
   String? _error;
+  String? _notice;
   String? _nameError;
   String? _emailError;
   String? _passwordError;
@@ -91,6 +92,37 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() {
+        _notice = null;
+        _emailError = 'Enter your email address, then tap Forgot password.';
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+      _emailError = null;
+    });
+    try {
+      await ref.read(authServiceProvider).sendPasswordReset(email: email);
+      if (mounted) {
+        setState(
+          () => _notice =
+              'If an account exists for $email, a password reset link is on '
+              'its way. Check your inbox and spam folder.',
+        );
+      }
+    } on FirebaseAuthException catch (error) {
+      if (mounted) setState(() => _error = _authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _submit() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -98,6 +130,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
     setState(() {
       _error = null;
+      _notice = null;
       _nameError = _registering && displayName.isEmpty
           ? 'Enter your display name.'
           : null;
@@ -361,9 +394,51 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                   ),
                 ),
+                if (!_registering)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy ? null : _resetPassword,
+                      child: const Text('Forgot password?'),
+                    ),
+                  ),
               ],
             ),
           ),
+          if (_notice != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  borderRadius: AppRadii.controlRadius,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.mark_email_read_outlined,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        _notice!,
+                        style: TextStyle(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.md),
             Semantics(

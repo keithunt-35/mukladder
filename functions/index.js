@@ -4,6 +4,13 @@ const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { getAuth } = require('firebase-admin/auth');
+const { getStorage } = require('firebase-admin/storage');
+const {
+  FORMER_PLAYER_NAME,
+  OPEN_CHALLENGE_STATUSES,
+  planAccountDeletion,
+} = require('./account_deletion');
 
 const {
   calculatePositionsAfterInsertion,
@@ -1352,4 +1359,103 @@ exports.sendAnnouncement = onCall(async (request) => {
   await summary.commit();
 
   return { announcementId: announcementReference.id, recipientCount: recipients.length };
+});
+
+// --- Self-service account deletion (ADR-020) ---------------------------------
+
+async function deleteInChunks(references) {
+  for (let start = 0; start < references.length; start += 400) {
+    const batch = firestore.batch();
+    for (const reference of references.slice(start, start + 400)) batch.delete(reference);
+    await batch.commit();
+  }
+}
+
+exports.deleteMyAccount = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to delete your account.');
+  }
+  const uid = request.auth.uid;
+  const userReference = firestore.collection('users').doc(uid);
+  const playerReference = firestore.collection('players').doc(uid);
+
+  const [userSnapshot, playerSnapshot, rankingSnapshot, asChallenger, asChallenged, admins] =
+    await Promise.all([
+      userReference.get(),
+      playerReference.get(),
+      firestore.collection('rankings').doc(uid).get(),
+      firestore.collection('challenges').where('challengerId', '==', uid).get(),
+      firestore.collection('challenges').where('challengedId', '==', uid).get(),
+      firestore.collection('users').where('role', '==', 'admin').get(),
+    ]);
+  const openChallengeCount = [...asChallenger.docs, ...asChallenged.docs]
+    .filter((doc) => OPEN_CHALLENGE_STATUSES.includes(doc.data().status)).length;
+  const rankingPosition = rankingSnapshot.exists ? rankingSnapshot.data().position : null;
+
+  const plan = planAccountDeletion({
+    user: userSnapshot.data(),
+    rankingPosition,
+    openChallengeCount,
+    adminCount: admins.size,
+  });
+  if (!plan.allowed) {
+    throw new HttpsError('failed-precondition', plan.reason);
+  }
+
+  // Personal data: device tokens, own notifications, profile photo.
+  const [tokens, notifications] = await Promise.all([
+    userReference.collection('pushTokens').get(),
+    firestore.collection('notifications').where('recipientId', '==', uid).get(),
+  ]);
+  await deleteInChunks([...tokens.docs, ...notifications.docs].map((doc) => doc.ref));
+  try {
+    await getStorage().bucket().deleteFiles({ prefix: `profilePhotos/${uid}/` });
+  } catch (error) {
+    console.warn(`Profile photo cleanup skipped for ${uid}: ${error.message}`);
+  }
+
+  const batch = firestore.batch();
+  batch.delete(userReference);
+  if (plan.keepAnonymisedPlayer && playerSnapshot.exists) {
+    batch.set(playerReference, {
+      userId: uid,
+      displayName: FORMER_PLAYER_NAME,
+      active: false,
+      accountDeleted: true,
+      deletedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  } else if (playerSnapshot.exists) {
+    batch.delete(playerReference);
+  }
+  if (plan.notifyAdmins) {
+    for (const admin of admins.docs) {
+      batch.create(firestore.collection('notifications').doc(), {
+        recipientId: admin.id,
+        type: 'playerAccountDeleted',
+        title: 'A ranked player deleted their account',
+        body:
+          `The player at position ${rankingPosition} deleted their account. ` +
+          'Their position is unchanged and shown as "Former player" until you ' +
+          'decide what the rules require.',
+        entityId: uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+  }
+  batch.create(firestore.collection('auditEvents').doc(), {
+    actorId: uid,
+    actorRole: userSnapshot.data()?.role ?? 'player',
+    eventType: 'accountDeleted',
+    entityType: 'user',
+    entityId: uid,
+    before: { rankingPosition },
+    after: { anonymisedPlayerKept: plan.keepAnonymisedPlayer },
+    reason: 'User deleted their own account from the app.',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+
+  await getAuth().deleteUser(uid);
+  return { deleted: true, rankingPositionKept: plan.keepAnonymisedPlayer };
 });

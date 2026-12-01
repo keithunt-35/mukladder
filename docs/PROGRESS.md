@@ -207,6 +207,18 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   The tests caught and fixed a QR dialog layout crash and a language sheet
   overflow.
 
+## Password reset, account deletion and release signing — 1 December 2026
+
+- Sign-in form has **Forgot password?** (Firebase reset email; same message
+  whether or not the account exists).
+- Profile has **Delete account** (type DELETE to confirm) backed by the
+  `deleteMyAccount` callable (ADR-020). Ranked players become "Former
+  player" with an unchanged position and the Admin is notified.
+- Release builds sign with `android/key.properties` when present;
+  `docs/RELEASE.md` covers the upload key, app ID change and Play listing.
+- Tests: 5 Functions unit tests, 3 password-reset widget tests, 1 deletion
+  widget test, 7 new smoke checks (31/31 pass); 97 Flutter tests pass.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
@@ -220,6 +232,9 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Kiswahili and Luganda strings are unreviewed drafts and cover only the
   main menus.
 - The join QR code opens the app only where it is already installed.
+- The app ID is still `com.example.mukladder`; Google Play needs a new one
+  registered in Firebase (owner action, `docs/RELEASE.md`).
+- No privacy policy yet; required for the Play listing.
 
 ## Next
 
