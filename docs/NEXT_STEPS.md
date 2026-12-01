@@ -40,7 +40,14 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
   report, architecture diagram and peer-evaluation forms; run usability
   sessions with real players.
 
-## 6. Optional UI follow-ups
+## 6. Upgrade Flutter (3.47.7 -> 3.50.x)
+
+- CI is pinned to 3.47.7. Upgrading locally and in `ci.yml` together will
+  surface new analyzer findings (the unpinned CI run failed analyze on
+  3.50.1) and the Kotlin Gradle Plugin warning from the Firebase plugins;
+  upgrade the Firebase plugins at the same time.
+
+## 7. Optional UI follow-ups
 
 - Bundled open-source typeface (for example Inter, SIL OFL) — needs an ADR
   and the font files added as assets.

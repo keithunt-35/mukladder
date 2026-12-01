@@ -135,6 +135,13 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   Result: 35 passed. A deliberately loosened rankings rule was caught.
 - CI gained a `security-rules` job running the same tests.
 
+## First CI run on GitHub — 1 December 2026
+
+- Pushed to `main`; the Functions and security-rules jobs passed.
+- The Flutter job failed at `flutter analyze`: CI picked up the latest stable
+  (3.50.1) while development uses 3.47.7, where analyze is clean (also
+  verified on a fresh clone). CI is now pinned to 3.47.7.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
