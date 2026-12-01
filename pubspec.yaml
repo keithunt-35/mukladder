@@ -47,6 +47,7 @@ dependencies:
   share_plus: ^13.3.1
   add_2_calendar: ^3.1.1
   fl_chart: ^1.3.2
+  connectivity_plus: ^7.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -71,6 +72,22 @@ flutter:
 
   assets:
     - assets/brand/app_brand_mark.png
+    - assets/fonts/inter/OFL.txt
+
+  # Inter 4.1 (SIL Open Font License 1.1), https://github.com/rsms/inter
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/inter/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/inter/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/inter/Inter-ExtraBold.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

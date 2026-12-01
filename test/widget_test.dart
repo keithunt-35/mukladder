@@ -11,6 +11,7 @@ import 'package:mukladder/app/presentation/date_labels.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:mukladder/features/players/application/ranking_history_providers.dart';
 import 'package:mukladder/features/players/domain/ranking_history_point.dart';
+import 'package:mukladder/app/platform/connectivity.dart';
 import 'package:mukladder/app/platform/device_actions.dart';
 import 'package:mukladder/features/challenges/domain/match_calendar_entry.dart';
 import 'package:mukladder/features/admin/presentation/admin_screen.dart';
@@ -603,6 +604,19 @@ void main() {
     expect(find.text('Confirmed'), findsOneWidget);
   });
 
+  testWidgets('shows an offline banner only without a connection', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp());
+    await tester.pumpAndSettle();
+    expect(find.textContaining("You're offline"), findsNothing);
+
+    await tester.pumpWidget(_testApp(currentUserId: 'offline', online: false));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("You're offline"), findsOneWidget);
+    expect(find.text('Ladder'), findsWidgets);
+  });
+
   testWidgets('shares the standings as text', (tester) async {
     final actions = _FakeDeviceActions();
     await tester.pumpWidget(_testApp(deviceActions: actions));
@@ -796,6 +810,7 @@ Widget _testApp({
   List<PlayerMatchHistoryEntry> matchHistory = const [],
   List<RankingHistoryPoint> rankingHistory = const [],
   DeviceActions? deviceActions,
+  bool online = true,
 }) {
   final challengeRepo =
       challengeRepository ??
@@ -821,6 +836,7 @@ Widget _testApp({
         ),
       ),
       authServiceProvider.overrideWith((ref) => DemoAuthService()),
+      onlineStatusProvider.overrideWith((ref) => Stream.value(online)),
       deviceActionsProvider.overrideWithValue(
         deviceActions ?? _FakeDeviceActions(),
       ),

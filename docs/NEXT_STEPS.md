@@ -52,8 +52,6 @@ project owner, the Ladder Admin, or a working emulator / Firebase project.
 
 ## 7. Optional UI follow-ups
 
-- Bundled open-source typeface (for example Inter, SIL OFL) — needs an ADR
-  and the font files added as assets.
 
 ## Registration / membership notes (unchanged)
 

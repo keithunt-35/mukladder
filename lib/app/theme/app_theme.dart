@@ -4,6 +4,9 @@ import 'app_tokens.dart';
 
 /// Builds the MUKLadder light and dark themes from the shared tokens.
 abstract final class AppTheme {
+  /// Bundled Inter (SIL OFL 1.1); see assets/fonts/inter/OFL.txt.
+  static const fontFamily = 'Inter';
+
   static ThemeData light() => _build(Brightness.light);
 
   static ThemeData dark() => _build(Brightness.dark);
@@ -22,7 +25,10 @@ abstract final class AppTheme {
           )
         : base;
 
-    final baseText = ThemeData(brightness: brightness).textTheme;
+    final baseText = ThemeData(
+      brightness: brightness,
+      fontFamily: AppTheme.fontFamily,
+    ).textTheme;
     final textTheme = baseText.copyWith(
       headlineMedium: baseText.headlineMedium?.copyWith(
         fontWeight: FontWeight.w800,
@@ -42,6 +48,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: AppTheme.fontFamily,
       brightness: brightness,
       colorScheme: colors,
       textTheme: textTheme,

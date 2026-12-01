@@ -185,6 +185,15 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Tests: CSV encoding (quoting, formula guard, BOM), the three builders and
   the export menu; 80 Flutter tests pass.
 
+## Inter typeface and offline banner — 1 December 2026
+
+- Inter 4.1 (OFL) bundled and used by the light and dark themes; licence
+  listed on the licences page (ADR-018).
+- "You're offline" banner above the navigation bar via connectivity_plus;
+  saved data stays browsable and writes sync on reconnect.
+- Tests: theme/font asset test, offline banner widget test, isOffline unit
+  test.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

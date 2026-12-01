@@ -294,3 +294,21 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Trade-offs:** The members export contains emails and payment
   references; once shared, the file is outside the app's access controls.
   The export menu is shown only on the Admin and Treasurer screens.
+
+## ADR-018 — Bundled Inter typeface and offline banner (connectivity_plus)
+
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Problem:** Text looked different on every Android phone (each maker
+  ships its own system font), and players had no sign that they were
+  offline while Firestore served cached data.
+- **Decision:** Bundle Inter 4.1 (SIL Open Font License 1.1, official
+  release from github.com/rsms/inter) as five static weights (400–800,
+  about 2 MB) under `assets/fonts/inter/` with its licence, registered on
+  Flutter's licences page. Add `connectivity_plus` (BSD-3-Clause) and show
+  a small banner above the navigation bar when the phone has no network;
+  Firestore's offline cache and write queue are unchanged.
+- **Reason:** Consistent, highly legible text with free licensing; offline
+  feedback without a new backend feature.
+- **Trade-offs:** About 2 MB larger app. Connectivity reports the network,
+  not internet reachability, so the banner is a hint only.
