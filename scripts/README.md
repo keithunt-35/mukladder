@@ -2,8 +2,9 @@
 
 ## Start the Firebase Emulator Suite
 
+From the repository root (wherever your clone lives):
+
 ```bash
-cd /Users/ios/Documents/Ladder/mukladder
 firebase emulators:start --project mukladder-4351c
 ```
 
