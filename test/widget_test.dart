@@ -481,7 +481,11 @@ void main() {
     await tester.tap(find.text('Submit result'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), '4-6, 3-6');
+    final games = find.byType(TextField);
+    await tester.enterText(games.at(0), '4');
+    await tester.enterText(games.at(1), '6');
+    await tester.enterText(games.at(2), '3');
+    await tester.enterText(games.at(3), '6');
     await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
 

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/date_labels.dart';
+import '../../../app/presentation/empty_state.dart';
 import '../../../app/presentation/match_date_picker.dart';
 import '../../../app/presentation/status_chip.dart';
 import '../../../app/presentation/status_labels.dart';
@@ -14,9 +16,13 @@ import '../../../app/theme/app_tokens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../ladder/application/ranking_providers.dart';
 import '../../results/application/result_providers.dart';
+import '../../players/domain/player.dart';
+import '../../players/presentation/player_avatar.dart';
 import '../../results/domain/match_result.dart';
+import '../../results/domain/match_score.dart';
 import '../application/challenge_providers.dart';
 import '../domain/challenge.dart';
+import 'challenge_sections.dart';
 
 class ChallengesScreen extends ConsumerWidget {
   const ChallengesScreen({super.key});
@@ -28,64 +34,146 @@ class ChallengesScreen extends ConsumerWidget {
       return const AuthenticationRequiredScreen();
     }
     final challenges = ref.watch(challengesProvider);
+    final results = ref
+        .watch(resultsProvider)
+        .maybeWhen(data: (items) => items, orElse: () => const <MatchResult>[]);
+    final playersById = ref
+        .watch(rankingProvider)
+        .maybeWhen(
+          data: (entries) => {
+            for (final entry in entries) entry.player.id: entry.player,
+          },
+          orElse: () => const <String, Player>{},
+        );
+
+    Future<void> refresh() async {
+      ref
+        ..invalidate(challengesProvider)
+        ..invalidate(resultsProvider);
+      try {
+        await ref
+            .read(challengesProvider.future)
+            .timeout(const Duration(seconds: 10));
+      } catch (_) {
+        // The error state explains the failure.
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(title: const AppBrandLockup(compact: true)),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: challenges.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) =>
-              const Center(child: Text('Unable to load challenges.')),
-          data: (items) {
-            final relevant = items
-                .where(
-                  (challenge) =>
-                      challenge.challengedId == user.id ||
-                      challenge.challengerId == user.id,
-                )
-                .toList();
-            if (relevant.isEmpty) {
-              return const Center(child: Text('No challenges yet.'));
-            }
-
-            return ListView(
-              children: relevant
-                  .map(
-                    (challenge) => _ChallengeCard(
-                      challenge: challenge,
-                      currentUserId: user.id,
-                      result: ref
-                          .watch(resultsProvider)
-                          .maybeWhen(
-                            data: (results) {
-                              final matching = results
-                                  .where(
-                                    (result) =>
-                                        result.challengeId == challenge.id,
-                                  )
-                                  .toList();
-                              return matching.isEmpty ? null : matching.first;
-                            },
-                            orElse: () => null,
-                          ),
-                      onSubmitResult: () =>
-                          _submitResult(context, ref, challenge, user.id),
-                      onTransitionResult: (result, status) => _transitionResult(
-                        context,
-                        ref,
-                        result,
-                        user.id,
-                        status,
-                      ),
-                      onRespond: (response) =>
-                          _respond(context, ref, challenge, user.id, response),
-                    ),
-                  )
-                  .toList(),
-            );
-          },
+      body: challenges.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) => Center(
+          child: EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: 'Unable to load challenges',
+            message: 'Check your connection and try again.',
+            actionLabel: 'Retry',
+            onAction: () => ref.invalidate(challengesProvider),
+          ),
         ),
+        data: (items) {
+          final now = DateTime.now();
+          final sections = <ChallengeSection, List<(Challenge, MatchResult?)>>{
+            for (final section in ChallengeSection.values) section: [],
+          };
+          for (final challenge in items) {
+            if (challenge.challengedId != user.id &&
+                challenge.challengerId != user.id) {
+              continue;
+            }
+            MatchResult? result;
+            for (final item in results) {
+              if (item.challengeId == challenge.id) {
+                result = item;
+                break;
+              }
+            }
+            final section = challengeSectionFor(
+              challenge: challenge,
+              result: result,
+              viewerId: user.id,
+              now: now,
+            );
+            sections[section]!.add((challenge, result));
+          }
+          sections[ChallengeSection.upcoming]!.sort(
+            (a, b) => (a.$1.proposedDate ?? a.$1.createdAt).compareTo(
+              b.$1.proposedDate ?? b.$1.createdAt,
+            ),
+          );
+          sections[ChallengeSection.history]!.sort(
+            (a, b) => b.$1.createdAt.compareTo(a.$1.createdAt),
+          );
+          final isEmpty = sections.values.every((list) => list.isEmpty);
+
+          return RefreshIndicator(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.xl,
+              ),
+              children: [
+                if (isEmpty)
+                  const EmptyState(
+                    icon: Icons.sports_tennis,
+                    title: 'No challenges yet',
+                    message:
+                        'Open the Ladder tab and challenge a player up to '
+                        'four places above you.',
+                  ),
+                for (final section in ChallengeSection.values)
+                  if (sections[section]!.isNotEmpty) ...[
+                    _SectionHeader(
+                      title: switch (section) {
+                        ChallengeSection.actionNeeded => 'Needs your action',
+                        ChallengeSection.upcoming => 'Upcoming',
+                        ChallengeSection.history => 'History',
+                      },
+                      count: sections[section]!.length,
+                    ),
+                    for (final (challenge, result) in sections[section]!)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: _ChallengeCard(
+                          challenge: challenge,
+                          currentUserId: user.id,
+                          result: result,
+                          playersById: playersById,
+                          now: now,
+                          onSubmitResult: () => _submitResult(
+                            context,
+                            ref,
+                            challenge,
+                            user.id,
+                            playersById,
+                          ),
+                          onTransitionResult: (result, status) =>
+                              _transitionResult(
+                                context,
+                                ref,
+                                result,
+                                user.id,
+                                status,
+                              ),
+                          onRespond: (response) => _respond(
+                            context,
+                            ref,
+                            challenge,
+                            user.id,
+                            response,
+                          ),
+                        ),
+                      ),
+                  ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -135,10 +223,14 @@ class ChallengesScreen extends ConsumerWidget {
     WidgetRef ref,
     Challenge challenge,
     String userId,
+    Map<String, Player> playersById,
   ) async {
     final score = await showDialog<String>(
       context: context,
-      builder: (context) => const _ScoreDialog(),
+      builder: (context) => _ScoreDialog(
+        challengerName: _nameFor(challenge.challengerId, userId, playersById),
+        challengedName: _nameFor(challenge.challengedId, userId, playersById),
+      ),
     );
     if (score == null || !context.mounted) {
       return;
@@ -219,11 +311,51 @@ class ChallengesScreen extends ConsumerWidget {
   }
 }
 
+String _nameFor(
+  String playerId,
+  String viewerId,
+  Map<String, Player> playersById,
+) {
+  if (playerId == viewerId) {
+    return 'You';
+  }
+  return playersById[playerId]?.displayName ?? 'Opponent';
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.lg,
+          bottom: AppSpacing.sm,
+        ),
+        child: Text(
+          '$title · $count',
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ChallengeCard extends StatelessWidget {
   const _ChallengeCard({
     required this.challenge,
     required this.currentUserId,
     required this.result,
+    required this.playersById,
+    required this.now,
     required this.onSubmitResult,
     required this.onTransitionResult,
     required this.onRespond,
@@ -232,6 +364,8 @@ class _ChallengeCard extends StatelessWidget {
   final Challenge challenge;
   final String currentUserId;
   final MatchResult? result;
+  final Map<String, Player> playersById;
+  final DateTime now;
   final VoidCallback onSubmitResult;
   final void Function(MatchResult result, ResultStatus status)
   onTransitionResult;
@@ -239,192 +373,438 @@ class _ChallengeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final isIncoming = challenge.challengedId == currentUserId;
+    final opponentId = isIncoming
+        ? challenge.challengerId
+        : challenge.challengedId;
+    final opponent = playersById[opponentId];
+    final opponentName = opponent?.displayName ?? 'Opponent';
+    final result = this.result;
+    final matchDate = challenge.proposedDate;
+
+    final details = <Widget>[
+      if (matchDate != null)
+        _InfoLine(
+          icon: Icons.event_outlined,
+          text: 'Match: ${friendlyDay(matchDate, now: now)}',
+        ),
+      if (challenge.status == ChallengeStatus.alternativeDateProposed &&
+          challenge.alternativeDate != null)
+        _InfoLine(
+          icon: Icons.edit_calendar_outlined,
+          text:
+              'Proposed new date: '
+              '${friendlyDay(challenge.alternativeDate!, now: now)}',
+        ),
+      if (result != null)
+        _InfoLine(
+          icon: Icons.scoreboard_outlined,
+          text: 'Result: ${result.score}',
+          emphasised: true,
+        ),
+      if (_deadline() case final deadline?)
+        _InfoLine(icon: Icons.schedule, text: deadline, highlight: true),
+    ];
+
+    final actions = _actions();
+
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                PlayerAvatar(
+                  displayName: opponentName,
+                  photoUrl: opponent?.photoUrl,
+                  radius: 20,
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(
-                    '${isIncoming ? 'Incoming' : 'Outgoing'} '
-                    '${challenge.type.label} challenge',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        opponentName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        '${isIncoming ? 'Incoming' : 'Outgoing'} '
+                        '${challenge.type.label} challenge',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 StatusChip(
-                  challengeStatusLabel(
-                    challenge.status,
-                    isIncoming: isIncoming,
-                  ),
+                  result != null
+                      ? resultStatusLabel(
+                          result.status,
+                          submittedByViewer:
+                              result.submittedBy == currentUserId,
+                        )
+                      : challengeStatusLabel(
+                          challenge.status,
+                          isIncoming: isIncoming,
+                        ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            if (challenge.proposedDate != null)
-              Text(
-                'Match date: ${_formatChallengeDate(challenge.proposedDate!)}',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            if (challenge.status == ChallengeStatus.alternativeDateProposed &&
-                challenge.alternativeDate != null)
-              Text(
-                'Proposed alternative: '
-                '${_formatChallengeDate(challenge.alternativeDate!)}',
-              ),
-            if (challenge.status == ChallengeStatus.accepted &&
-                result == null) ...[
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: onSubmitResult,
-                child: const Text('Submit result'),
-              ),
-            ],
-            if (result != null) ...[
+            if (details.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Result: ${result!.score}',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  StatusChip(
-                    resultStatusLabel(
-                      result!.status,
-                      submittedByViewer: result!.submittedBy == currentUserId,
-                    ),
-                  ),
-                ],
-              ),
-              if (result!.status == ResultStatus.submitted &&
-                  result!.submittedBy != currentUserId &&
-                  (challenge.challengerId == currentUserId ||
-                      challenge.challengedId == currentUserId)) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    FilledButton(
-                      onPressed: () =>
-                          onTransitionResult(result!, ResultStatus.confirmed),
-                      child: const Text('Confirm'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      onPressed: () =>
-                          onTransitionResult(result!, ResultStatus.disputed),
-                      child: const Text('Dispute'),
-                    ),
-                  ],
-                ),
-              ],
+              ...details,
             ],
-            if (isIncoming && challenge.status == ChallengeStatus.pending) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  FilledButton(
-                    onPressed: () => onRespond(ChallengeStatus.accepted),
-                    child: const Text('Accept'),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () => onRespond(ChallengeStatus.rejected),
-                    child: const Text('Reject'),
-                  ),
-                ],
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: actions,
               ),
             ],
-            if (isIncoming && challenge.status == ChallengeStatus.pending)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: OutlinedButton(
-                  onPressed: () =>
-                      onRespond(ChallengeStatus.alternativeDateProposed),
-                  child: const Text('Propose new date'),
-                ),
-              ),
-            if (!isIncoming &&
-                challenge.status == ChallengeStatus.alternativeDateProposed)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    FilledButton(
-                      onPressed: () => onRespond(ChallengeStatus.accepted),
-                      child: const Text('Accept new date'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => onRespond(ChallengeStatus.rejected),
-                      child: const Text('Reject proposal'),
-                    ),
-                  ],
-                ),
-              ),
           ],
         ),
       ),
     );
   }
+
+  String? _deadline() {
+    final isIncoming = challenge.challengedId == currentUserId;
+    final result = this.result;
+    if (challenge.status == ChallengeStatus.pending && isIncoming) {
+      return friendlyDay(challenge.createdAt, now: now) == 'Today'
+          ? 'Reply today. Unanswered challenges may count as a walkover.'
+          : 'Reply was due ${friendlyDay(challenge.createdAt, now: now)}.';
+    }
+    if (challenge.status == ChallengeStatus.accepted && result == null) {
+      final matchDate = challenge.proposedDate;
+      if (matchDate == null) {
+        return 'Submit the score on match day before 8:00 pm.';
+      }
+      return isMatchDayReached(challenge, now)
+          ? 'Submit the score before 8:00 pm '
+                '${friendlyDay(matchDate, now: now).toLowerCase()}.'
+          : 'You can submit the score on match day, before 8:00 pm.';
+    }
+    if (result?.status == ResultStatus.submitted &&
+        result?.submittedBy != currentUserId) {
+      return 'Check the score, then confirm or dispute it.';
+    }
+    return null;
+  }
+
+  List<Widget> _actions() {
+    final isIncoming = challenge.challengedId == currentUserId;
+    final result = this.result;
+    if (isIncoming && challenge.status == ChallengeStatus.pending) {
+      return [
+        TextButton(
+          onPressed: () => onRespond(ChallengeStatus.rejected),
+          child: const Text('Decline'),
+        ),
+        TextButton(
+          onPressed: () => onRespond(ChallengeStatus.alternativeDateProposed),
+          child: const Text('Propose new date'),
+        ),
+        FilledButton(
+          onPressed: () => onRespond(ChallengeStatus.accepted),
+          child: const Text('Accept'),
+        ),
+      ];
+    }
+    if (!isIncoming &&
+        challenge.status == ChallengeStatus.alternativeDateProposed) {
+      return [
+        TextButton(
+          onPressed: () => onRespond(ChallengeStatus.rejected),
+          child: const Text('Decline date'),
+        ),
+        FilledButton(
+          onPressed: () => onRespond(ChallengeStatus.accepted),
+          child: const Text('Accept new date'),
+        ),
+      ];
+    }
+    if (challenge.status == ChallengeStatus.accepted &&
+        result == null &&
+        isMatchDayReached(challenge, now)) {
+      return [
+        FilledButton(
+          onPressed: onSubmitResult,
+          child: const Text('Submit result'),
+        ),
+      ];
+    }
+    if (result != null &&
+        result.status == ResultStatus.submitted &&
+        result.submittedBy != currentUserId) {
+      return [
+        TextButton(
+          onPressed: () => onTransitionResult(result, ResultStatus.disputed),
+          child: const Text('Dispute'),
+        ),
+        FilledButton(
+          onPressed: () => onTransitionResult(result, ResultStatus.confirmed),
+          child: const Text('Confirm'),
+        ),
+      ];
+    }
+    return const [];
+  }
 }
 
-String _formatChallengeDate(DateTime date) => friendlyDay(date);
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({
+    required this.icon,
+    required this.text,
+    this.emphasised = false,
+    this.highlight = false,
+  });
 
+  final IconData icon;
+  final String text;
+  final bool emphasised;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final color = highlight ? colors.primary : colors.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              text,
+              style:
+                  (emphasised
+                          ? theme.textTheme.titleSmall
+                          : theme.textTheme.bodyMedium)
+                      ?.copyWith(
+                        color: emphasised ? colors.onSurface : color,
+                        fontWeight: highlight ? FontWeight.w600 : null,
+                      ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Set-by-set score entry. Returns the score as "6-4, 3-6, 6-2" with the
+/// challenger's games first, matching the backend format.
 class _ScoreDialog extends StatefulWidget {
-  const _ScoreDialog();
+  const _ScoreDialog({
+    required this.challengerName,
+    required this.challengedName,
+  });
+
+  final String challengerName;
+  final String challengedName;
 
   @override
   State<_ScoreDialog> createState() => _ScoreDialogState();
 }
 
 class _ScoreDialogState extends State<_ScoreDialog> {
-  final _controller = TextEditingController();
+  static const _maxSets = 5;
+  final _sets = <(TextEditingController, TextEditingController)>[];
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _addSet();
+    _addSet();
+  }
+
+  void _addSet() {
+    _sets.add((TextEditingController(), TextEditingController()));
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    for (final (a, b) in _sets) {
+      a.dispose();
+      b.dispose();
+    }
     super.dispose();
+  }
+
+  String? _buildScore() {
+    final parts = <String>[];
+    for (var index = 0; index < _sets.length; index++) {
+      final (a, b) = _sets[index];
+      final left = a.text.trim();
+      final right = b.text.trim();
+      if (left.isEmpty && right.isEmpty) {
+        continue;
+      }
+      if (left.isEmpty || right.isEmpty) {
+        _error = 'Enter both scores for set ${index + 1}.';
+        return null;
+      }
+      if (left == right) {
+        _error = 'Set ${index + 1} cannot be a draw.';
+        return null;
+      }
+      parts.add('$left-$right');
+    }
+    if (parts.isEmpty) {
+      _error = 'Enter at least one set.';
+      return null;
+    }
+    final score = parts.join(', ');
+    if (!MatchScore.isValid(score)) {
+      _error = 'Check the set scores.';
+      return null;
+    }
+    try {
+      MatchScore.challengerWon(score);
+    } on FormatException {
+      _error = 'The score needs a clear winner.';
+      return null;
+    }
+    return score;
+  }
+
+  void _submit() {
+    setState(() => _error = null);
+    final score = _buildScore();
+    if (score == null) {
+      setState(() {});
+      return;
+    }
+    Navigator.pop(context, score);
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget gamesField(TextEditingController controller, String label) {
+      return Expanded(
+        child: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(2),
+          ],
+          decoration: InputDecoration(
+            hintText: '0',
+            semanticCounterText: label,
+          ),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+        ),
+      );
+    }
+
     return AlertDialog(
       title: const Text('Submit match result'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Either player can report the score; the opponent reviews it.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            decoration: const InputDecoration(
-              labelText: 'Score (challenger first)',
-              hintText: '6-4, 6-3',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter games won in each set. Your opponent will confirm it.',
+              style: theme.textTheme.bodyMedium,
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                const SizedBox(width: 48),
+                Expanded(
+                  child: Text(
+                    widget.challengerName,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    widget.challengedName,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (var index = 0; index < _sets.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        'Set ${index + 1}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    gamesField(
+                      _sets[index].$1,
+                      '${widget.challengerName} games, set ${index + 1}',
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    gamesField(
+                      _sets[index].$2,
+                      '${widget.challengedName} games, set ${index + 1}',
+                    ),
+                  ],
+                ),
+              ),
+            if (_sets.length < _maxSets)
+              TextButton.icon(
+                onPressed: () => setState(_addSet),
+                icon: const Icon(Icons.add),
+                label: const Text('Add set'),
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  _error!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Submit'),
-        ),
+        FilledButton(onPressed: _submit, child: const Text('Submit')),
       ],
     );
   }
