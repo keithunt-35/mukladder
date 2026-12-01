@@ -21,6 +21,7 @@ const {
 const {
   ChallengeEligibilityError,
   validateChallengePlacement,
+  validateResultSubmissionTime,
 } = require('./challenge_eligibility');
 
 initializeApp();
@@ -680,6 +681,102 @@ exports.createChallenge = onCall(async (request) => {
     });
 
     return { challengeId: challengeReference.id };
+  });
+});
+
+// Trusted match result submission. Enforces participation, the accepted
+// challenge state, the score format and the 8 p.m. match-day deadline using
+// server time, then notifies the opponent to confirm.
+exports.submitMatchResult = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to submit a result.');
+  }
+  const { challengeId, score } = request.data ?? {};
+  if (typeof challengeId !== 'string' || challengeId.trim().length === 0) {
+    throw new HttpsError('invalid-argument', 'A valid challenge ID is required.');
+  }
+  if (typeof score !== 'string' || score.trim().length === 0) {
+    throw new HttpsError('invalid-argument', 'Enter the match score.');
+  }
+  const normalizedScore = score.trim();
+  try {
+    calculateMatchWinner(normalizedScore);
+  } catch (error) {
+    throw new HttpsError(
+      'invalid-argument',
+      'Use scores such as 6-4, 6-3 with a clear winner.',
+    );
+  }
+
+  const submitterId = request.auth.uid;
+  const challengeReference = firestore.collection('challenges').doc(challengeId);
+  const resultReference = firestore.collection('results').doc();
+  const notificationReference = firestore.collection('notifications').doc();
+
+  return firestore.runTransaction(async (transaction) => {
+    const challengeSnapshot = await transaction.get(challengeReference);
+    if (!challengeSnapshot.exists) {
+      throw new HttpsError('not-found', 'Challenge was not found.');
+    }
+    const challenge = challengeSnapshot.data();
+    if (
+      submitterId !== challenge.challengerId &&
+      submitterId !== challenge.challengedId
+    ) {
+      throw new HttpsError(
+        'permission-denied',
+        'Only a challenge participant can submit a result.',
+      );
+    }
+    if (challenge.status !== 'accepted') {
+      throw new HttpsError(
+        'failed-precondition',
+        'Results can only be submitted for accepted challenges.',
+      );
+    }
+    if (challenge.resultId) {
+      throw new HttpsError(
+        'already-exists',
+        'A result has already been submitted for this challenge.',
+      );
+    }
+    const matchDate = toDateOrNull(challenge.proposedDate);
+    if (matchDate) {
+      try {
+        validateResultSubmissionTime({ matchDate, submittedAt: new Date() });
+      } catch (error) {
+        if (error instanceof ChallengeEligibilityError) {
+          throw new HttpsError('failed-precondition', error.message);
+        }
+        throw error;
+      }
+    }
+
+    const opponentId = submitterId === challenge.challengerId
+      ? challenge.challengedId
+      : challenge.challengerId;
+
+    transaction.create(resultReference, {
+      challengeId,
+      submittedBy: submitterId,
+      score: normalizedScore,
+      status: 'submitted',
+      submittedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.update(challengeReference, {
+      resultId: resultReference.id,
+      resultSubmittedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.create(notificationReference, {
+      recipientId: opponentId,
+      type: 'matchResultSubmitted',
+      title: 'Confirm match result',
+      body: `Your opponent submitted ${normalizedScore}. Confirm or dispute it in Challenges.`,
+      entityId: resultReference.id,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return { resultId: resultReference.id };
   });
 });
 

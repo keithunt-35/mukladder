@@ -162,18 +162,8 @@ service cloud.firestore {
             && (request.resource.data.status == 'rejected'
               || request.resource.data.proposedDate
                 == resource.data.alternativeDate))
-          || (resource.data.status == 'accepted'
-            && request.resource.data.status == resource.data.status
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['resultId', 'resultSubmittedAt'])
-            && request.resource.data.resultSubmittedAt == request.time
-            && existsAfter(
-              /databases/$(database)/documents/results/$(request.resource.data.resultId)
-            )
-            && getAfter(
-              /databases/$(database)/documents/results/$(request.resource.data.resultId)
-            ).data.challengeId == challengeId)
         ));
+      // Linking a submitted result is done by submitMatchResult.
       // Challenge completion after confirmed results is Cloud Functions only.
       allow delete: if isAdmin();
     }
@@ -183,23 +173,9 @@ service cloud.firestore {
         || isTreasurer()
         || (isApprovedMember(request.auth.uid)
           && isChallengeParticipant(resource.data.challengeId));
-      allow create: if signedIn()
-        && isApprovedMember(request.auth.uid)
-        && request.resource.data.submittedBy == request.auth.uid
-        && challengeExists(request.resource.data.challengeId)
-        && get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId))
-          .data.status == 'accepted'
-        && (get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId))
-          .data.challengerId == request.auth.uid
-          || get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId))
-            .data.challengedId == request.auth.uid)
-        && request.resource.data.status == 'submitted'
-        && request.resource.data.score is string
-        && request.resource.data.submittedAt == request.time
-        && request.resource.data.score.matches('^[0-9]+-[0-9]+(, ?[0-9]+-[0-9]+)*$')
-        && getAfter(
-          /databases/$(database)/documents/challenges/$(request.resource.data.challengeId)
-        ).data.resultId == resultId;
+      // Result submission is Cloud Functions only (submitMatchResult), so
+      // the 8 p.m. match-day deadline is enforced with server time.
+      allow create: if false;
       // Confirmation (and ranking mutation) is Cloud Functions only.
       // Clients may only dispute a submitted score.
       allow update: if isAdmin()

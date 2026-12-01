@@ -73,38 +73,22 @@ class FirestoreResultRepository implements ResultRepository {
         submittedAt: submittedAt,
       );
     }
-    final challengeReference = _firestore
-        .collection('challenges')
-        .doc(challengeId);
-    final reference = _firestore.collection('results').doc();
-    await _firestore.runTransaction((transaction) async {
-      final currentChallenge = await transaction.get(challengeReference);
-      final data = currentChallenge.data();
-      if (data == null || data['status'] != ChallengeStatus.accepted.name) {
-        throw StateError(
-          'Results can only be submitted for accepted challenges.',
-        );
-      }
-      if (data['resultId'] != null) {
-        throw StateError(
-          'A result has already been submitted for this challenge.',
-        );
-      }
-      transaction
-        ..set(reference, {
-          'challengeId': challengeId,
-          'submittedBy': submittedBy,
-          'score': score.trim(),
-          'status': ResultStatus.submitted.name,
-          'submittedAt': FieldValue.serverTimestamp(),
-        })
-        ..update(challengeReference, {
-          'resultId': reference.id,
-          'resultSubmittedAt': FieldValue.serverTimestamp(),
-        });
-    });
-    final result = await _get(reference.id);
-    return result;
+    // Submission goes through the trusted Cloud Function so the 8 p.m.
+    // deadline is checked with server time and the opponent is notified.
+    final Object? data;
+    try {
+      final response = await _functions
+          .httpsCallable('submitMatchResult')
+          .call<Object?>({'challengeId': challengeId, 'score': score.trim()});
+      data = response.data;
+    } on FirebaseFunctionsException catch (error) {
+      throw StateError(error.message ?? 'Unable to submit this result.');
+    }
+    final resultId = data is Map ? data['resultId'] : null;
+    if (resultId is! String || resultId.isEmpty) {
+      throw StateError('Unable to submit this result.');
+    }
+    return _get(resultId);
   }
 
   @override

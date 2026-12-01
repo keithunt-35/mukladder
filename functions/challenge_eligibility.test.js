@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const {
   ChallengeEligibilityError,
   validateChallengePlacement,
+  validateResultSubmissionTime,
 } = require('./challenge_eligibility');
 
 // 10:00 Kampala on Thu 5 Nov 2026.
@@ -83,4 +84,31 @@ test('G.O.D. challenges skip the position range but keep time rules', () => {
 
 test('rejects unknown challenge types', () => {
   assertRejected({ type: 'casual' }, /Unknown challenge type/);
+});
+
+test('accepts results on the match day before 8 p.m. Kampala', () => {
+  // Match day Fri 6 Nov (Kampala midnight is 21:00Z on 5 Nov).
+  validateResultSubmissionTime({
+    matchDate: tomorrow,
+    submittedAt: new Date('2026-11-06T16:59:00Z'), // 19:59 Kampala
+  });
+  validateResultSubmissionTime({
+    matchDate: tomorrow,
+    submittedAt: new Date('2026-11-05T21:00:00Z'), // 00:00 Kampala
+  });
+});
+
+test('rejects results at or after 8 p.m. or on another day', () => {
+  const late = () =>
+    validateResultSubmissionTime({
+      matchDate: tomorrow,
+      submittedAt: new Date('2026-11-06T17:00:00Z'), // 20:00 Kampala
+    });
+  const early = () =>
+    validateResultSubmissionTime({
+      matchDate: tomorrow,
+      submittedAt: new Date('2026-11-05T20:59:00Z'), // 23:59 Thu Kampala
+    });
+  assert.throws(late, ChallengeEligibilityError);
+  assert.throws(early, ChallengeEligibilityError);
 });

@@ -121,7 +121,30 @@ function validateChallengePlacement({
   return { challengerPosition, challengedPosition };
 }
 
+/**
+ * MUK Ladder Rules, 2025, Rules 5–6: completed results must be received on
+ * the match day before 8:00 p.m. Kampala time. Throws
+ * ChallengeEligibilityError otherwise.
+ *
+ * @param {object} input
+ * @param {Date} input.matchDate the challenge's agreed match date
+ * @param {Date} input.submittedAt trusted server time
+ */
+function validateResultSubmissionTime({ matchDate, submittedAt }) {
+  assertValidDate(matchDate, 'The challenge has no valid match date.');
+  assertValidDate(submittedAt, 'A valid submission time is required.');
+  if (
+    kampalaDayNumber(submittedAt) !== kampalaDayNumber(matchDate) ||
+    kampalaHour(submittedAt) >= PLACEMENT_END_HOUR
+  ) {
+    throw new ChallengeEligibilityError(
+      'Completed results must be received on the match day before 8:00 p.m.',
+    );
+  }
+}
+
 module.exports = {
   ChallengeEligibilityError,
   validateChallengePlacement,
+  validateResultSubmissionTime,
 };
