@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mukladder/app/app.dart';
+import 'package:mukladder/features/disputes/application/dispute_providers.dart';
+import 'package:mukladder/features/disputes/data/dispute_repository.dart';
 import 'package:mukladder/app/presentation/date_labels.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:mukladder/features/players/application/ranking_history_providers.dart';
@@ -1016,6 +1018,9 @@ Widget _testApp({
       ),
       authServiceProvider.overrideWith(
         (ref) => authService ?? DemoAuthService(),
+      ),
+      disputeRepositoryProvider.overrideWithValue(
+        const EmptyDisputeRepository(),
       ),
       onlineStatusProvider.overrideWith((ref) => Stream.value(online)),
       deviceActionsProvider.overrideWithValue(

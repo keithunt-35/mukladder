@@ -242,6 +242,18 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Tests: search filter, intro rule phrases, intro flow and skip, profile
   navigation, ladder search; 105 Flutter tests pass.
 
+## Admin dispute workflow — 1 December 2026
+
+- Admins are notified when a score is disputed and decide it in the Admin
+  workspace: uphold, correct (challenger first) or void, with a written
+  reason shared with both players and audited (ADR-023).
+- Uphold and correct reuse the trusted confirmation code
+  (`applyMatchOutcome`); void changes no positions. Rules no longer allow
+  direct Admin edits of results.
+- Tests: 3 Functions unit tests, 1 rules test (39 pass), 4 Flutter tests
+  (109 pass), and `scripts/smoke-test-disputes.js` (17/17 on the
+  emulators, independent of the time of day).
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

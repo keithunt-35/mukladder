@@ -10,6 +10,7 @@ import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
+import '../../disputes/presentation/dispute_queue_card.dart';
 import '../../exports/presentation/export_menu.dart';
 import '../../invites/presentation/invite_card.dart';
 import '../../players/presentation/player_avatar.dart';
@@ -90,6 +91,8 @@ class AdminScreen extends ConsumerWidget {
             const InviteCard(),
             const SizedBox(height: 12),
             const _PendingRegistrationQueue(),
+            const SizedBox(height: 12),
+            const DisputeQueueCard(),
             const SizedBox(height: 12),
             AdminStatGrid(
               stats: [

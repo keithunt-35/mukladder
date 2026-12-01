@@ -66,6 +66,7 @@ StatusLabel resultStatusLabel(
       StatusTone.success,
     ),
     ResultStatus.disputed => const StatusLabel('Disputed', StatusTone.danger),
+    ResultStatus.voided => const StatusLabel('Voided', StatusTone.neutral),
   };
 }
 
@@ -94,5 +95,6 @@ String resultTransitionMessage(ResultStatus status) {
     ResultStatus.confirmed => 'Result confirmed. Ladder rankings updated.',
     ResultStatus.disputed => 'Result disputed. An Admin will review it.',
     ResultStatus.submitted => 'Result submitted.',
+    ResultStatus.voided => 'Match voided. Rankings are unchanged.',
   };
 }

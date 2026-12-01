@@ -1,4 +1,4 @@
-enum ResultStatus { submitted, confirmed, disputed }
+enum ResultStatus { submitted, confirmed, disputed, voided }
 
 class MatchResult {
   const MatchResult({
@@ -39,5 +39,7 @@ class MatchResult {
     ResultStatus.submitted: {ResultStatus.confirmed, ResultStatus.disputed},
     ResultStatus.confirmed: {},
     ResultStatus.disputed: {},
+    // Only the Admin's resolveDisputedResult function voids a result.
+    ResultStatus.voided: {},
   };
 }

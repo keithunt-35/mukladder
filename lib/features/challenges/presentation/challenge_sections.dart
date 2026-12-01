@@ -29,7 +29,8 @@ ChallengeSection challengeSectionFor({
       status == ChallengeStatus.completed ||
       status == ChallengeStatus.expired ||
       result?.status == ResultStatus.confirmed ||
-      result?.status == ResultStatus.disputed) {
+      result?.status == ResultStatus.disputed ||
+      result?.status == ResultStatus.voided) {
     return ChallengeSection.history;
   }
   final isIncoming = challenge.challengedId == viewerId;

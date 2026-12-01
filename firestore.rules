@@ -196,10 +196,10 @@ service cloud.firestore {
       // Result submission is Cloud Functions only (submitMatchResult), so
       // the 8 p.m. match-day deadline is enforced with server time.
       allow create: if false;
-      // Confirmation (and ranking mutation) is Cloud Functions only.
-      // Clients may only dispute a submitted score.
-      allow update: if isAdmin()
-        || (isApprovedMember(request.auth.uid)
+      // Confirmation, ranking mutation and Admin dispute decisions are
+      // Cloud Functions only (resolveDisputedResult). Clients may only
+      // dispute a submitted score.
+      allow update: if (isApprovedMember(request.auth.uid)
           && isChallengeParticipant(resource.data.challengeId)
           && request.auth.uid != resource.data.submittedBy
           && resource.data.status == 'submitted'

@@ -41,6 +41,8 @@ Admin, native speakers, or a real phone.
 
 ## 4. Confirm rule ambiguities with the Ladder Admin / lecturer
 
+- How disputes should be settled: when to uphold, correct or void, and
+  whether a voided match must be replayed (ADR-023).
 - What happens to a ranked player's position when they delete their
   account or leave (currently: unchanged, shown as "Former player", Admin
   notified — ADR-020).

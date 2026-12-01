@@ -28,6 +28,7 @@ class PlayerMatchHistoryEntry {
     ResultStatus.submitted => 'Awaiting confirmation',
     ResultStatus.confirmed => 'Confirmed',
     ResultStatus.disputed => 'Disputed',
+    ResultStatus.voided => 'Voided by the Admin',
   };
 
   String get challengeTypeLabel => switch (challengeType) {

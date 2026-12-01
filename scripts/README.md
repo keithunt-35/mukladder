@@ -78,3 +78,15 @@ flutter run --dart-define=USE_FIREBASE_EMULATOR=false
 ```
 
 Release builds never use the emulators.
+
+## Dispute workflow test
+
+Seeds its own matches, so it runs at any time of day:
+
+```bash
+firebase emulators:exec --project mukladder-4351c --only auth,firestore,functions \
+  "node scripts/create-test-users.js && node scripts/smoke-test-disputes.js"
+```
+
+The main `smoke-test-emulator.js` places real challenges and so only passes
+between 6 a.m. and 8 p.m. Kampala time.

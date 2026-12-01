@@ -248,6 +248,14 @@ describe('results', () => {
     );
   });
 
+  test('Admins cannot change a result directly (resolveDisputedResult only)', async () => {
+    await assertFails(
+      updateDoc(doc(db('admin'), 'results', 'result1'), { status: 'confirmed' }),
+    );
+    await assertFails(updateDoc(doc(db('admin'), 'results', 'result1'), { score: '6-0, 6-0' }));
+    await assertSucceeds(getDoc(doc(db('admin'), 'results', 'result1')));
+  });
+
   test('players outside the match cannot read the result', async () => {
     await assertFails(getDoc(doc(db('carol'), 'results', 'result1')));
     await assertSucceeds(getDoc(doc(db('alice'), 'results', 'result1')));

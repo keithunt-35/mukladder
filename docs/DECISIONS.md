@@ -415,3 +415,30 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
 - **Trade-offs:** If the official rules change, the intro text must be
   updated with the code. Other players' overall win/loss records would need
   a server-maintained summary if wanted later.
+
+## ADR-023 — Admin dispute workflow
+
+- **Date:** 2026-12-01
+- **Status:** Accepted (which outcome fits which dispute pending Ladder
+  Admin confirmation)
+- **Problem:** A disputed score stayed disputed forever: nothing told the
+  Admin, and there was no trusted way to settle it. The rules also let an
+  Admin edit a result directly from the app, outside the audited flow.
+- **Decision:**
+  - `notifyAdminsOfDispute` (Firestore trigger) alerts every Admin when a
+    score is disputed.
+  - `resolveDisputedResult` (Admin-only callable, written reason required)
+    offers three neutral tools: **uphold** the submitted score, **correct**
+    it (challenger first, must have a clear winner; the original is kept as
+    `originalScore`), or **void** the match (result `voided`, challenge
+    `completed` with `resultVoided`, no ranking change). Uphold and correct
+    go through `applyMatchOutcome`, the same transaction code as a player's
+    confirmation (ranking engine, history, cooldown, notifications, audit).
+  - Firestore rules no longer let Admins update results directly.
+  - The Admin workspace lists disputes with a *Decide* dialog.
+- **Reason:** The official rules do not say how disputes are settled, so
+  the app does not choose an outcome; it gives the Admin auditable tools
+  and records the reason. One shared code path keeps ranking changes
+  consistent.
+- **Trade-offs:** A void leaves both players free to challenge again under
+  the normal rules; whether a replay is required is the Admin's call.

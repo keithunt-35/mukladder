@@ -2,9 +2,16 @@ const { initializeApp } = require('firebase-admin/app');
 const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const {
+  onDocumentCreated,
+  onDocumentUpdated,
+} = require('firebase-functions/v2/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { callableOptions } = require('./app_check');
+const {
+  DisputeDecisionError,
+  validateDisputeDecision,
+} = require('./dispute_resolution');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const {
@@ -834,6 +841,216 @@ exports.submitMatchResult = onCall(CALLABLE_OPTIONS, async (request) => {
   });
 });
 
+// Applies a decided match result inside a transaction: winner from the
+// score (challenger first), trusted ranking update, ranking history, winner
+// cooldown, result and challenge status, ladder revision, notifications and
+// audit. Shared by player confirmation and Admin dispute resolution.
+function applyMatchOutcome(transaction, {
+  resultId,
+  resultReference,
+  resultData,
+  challengeReference,
+  challengeData,
+  rankingsSnapshot,
+  ladderStateReference,
+  ladderStateSnapshot,
+  auditReference,
+  reviewerId,
+  score,
+  actorRole,
+  eventType,
+  beforeStatus,
+  auditReason,
+  notifications,
+  extraResultFields = {},
+}) {
+  let winner;
+  try {
+    winner = calculateMatchWinner(score);
+  } catch (error) {
+    throw new HttpsError('invalid-argument', error.message);
+  }
+
+  const rankingDocsByPlayerId = new Map();
+  const currentPositions = {};
+  for (const doc of rankingsSnapshot.docs) {
+    const position = doc.data().position;
+    if (!Number.isInteger(position)) {
+      throw new HttpsError(
+        'failed-precondition',
+        'The ladder has invalid positions. Reconcile it before confirming.',
+      );
+    }
+    const playerId = rankingPlayerId(doc);
+    if (currentPositions[playerId] !== undefined) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Duplicate ranking entries were found. Reconcile the ladder first.',
+      );
+    }
+    currentPositions[playerId] = position;
+    rankingDocsByPlayerId.set(playerId, doc);
+  }
+
+  if (
+    !rankingDocsByPlayerId.has(challengeData.challengerId) ||
+    !rankingDocsByPlayerId.has(challengeData.challengedId)
+  ) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Both match participants must have ladder ranking entries.',
+    );
+  }
+
+  let newPositions;
+  try {
+    newPositions = calculateNewRankings({
+      currentPositions,
+      challengerId: challengeData.challengerId,
+      challengedId: challengeData.challengedId,
+      challengeType: challengeData.type,
+      winner,
+    });
+  } catch (error) {
+    throw new HttpsError('failed-precondition', error.message);
+  }
+
+  const winnerId =
+    winner === 'challenger'
+      ? challengeData.challengerId
+      : challengeData.challengedId;
+  const beforePositions = {
+    [challengeData.challengerId]:
+      currentPositions[challengeData.challengerId],
+    [challengeData.challengedId]:
+      currentPositions[challengeData.challengedId],
+  };
+  const afterPositions = {
+    [challengeData.challengerId]: newPositions[challengeData.challengerId],
+    [challengeData.challengedId]: newPositions[challengeData.challengedId],
+  };
+
+  for (const [playerId, nextPos] of Object.entries(newPositions)) {
+    const doc = rankingDocsByPlayerId.get(playerId);
+    if (!doc) {
+      continue;
+    }
+    const previous = doc.data();
+    if (nextPos === previous.position) {
+      continue;
+    }
+    transaction.update(doc.ref, {
+      position: nextPos,
+      previousPosition: previous.position,
+      effectiveAt: FieldValue.serverTimestamp(),
+      sourceResultId: resultId,
+      version: (Number.isInteger(previous.version) ? previous.version : 0) + 1,
+    });
+    recordRankingHistory(transaction, playerId, {
+      position: nextPos,
+      previousPosition: previous.position,
+      reason: 'match',
+      sourceId: resultId,
+    });
+  }
+
+  const challengerPlayerReference = firestore
+    .collection('players')
+    .doc(challengeData.challengerId);
+  const challengedPlayerReference = firestore
+    .collection('players')
+    .doc(challengeData.challengedId);
+
+  transaction.update(challengerPlayerReference, {
+    lastChallengeAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    ...(winnerId === challengeData.challengerId
+      ? { cooldownStartedAt: FieldValue.serverTimestamp() }
+      : {}),
+  });
+  transaction.update(challengedPlayerReference, {
+    lastChallengeAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    ...(winnerId === challengeData.challengedId
+      ? { cooldownStartedAt: FieldValue.serverTimestamp() }
+      : {}),
+  });
+
+  const revision = ladderStateSnapshot.exists
+    ? ladderStateSnapshot.data()?.revision ?? 0
+    : 0;
+  if (!Number.isInteger(revision) || revision < 0) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Ladder state is invalid. Ask an administrator to reconcile it.',
+    );
+  }
+
+  transaction.update(resultReference, {
+    status: 'confirmed',
+    score,
+    winnerSide: winner,
+    winnerId,
+    reviewedBy: reviewerId,
+    reviewedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    ...extraResultFields,
+  });
+  transaction.update(challengeReference, {
+    status: 'completed',
+    completedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  transaction.set(
+    ladderStateReference,
+    {
+      revision: revision + 1,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+
+  for (const notification of notifications({ winnerId })) {
+    transaction.create(firestore.collection('notifications').doc(), {
+      ...notification,
+      entityId: resultId,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+
+  transaction.create(auditReference, {
+    actorId: reviewerId,
+    actorRole,
+    eventType,
+    entityType: 'result',
+    entityId: resultId,
+    before: {
+      status: beforeStatus,
+      score: resultData.score,
+      positions: beforePositions,
+    },
+    after: {
+      status: 'confirmed',
+      winner,
+      winnerId,
+      score,
+      challengeId: resultData.challengeId,
+      positions: afterPositions,
+      cooldownStartedFor: winnerId,
+    },
+    reason: auditReason,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  return {
+    confirmed: true,
+    duplicate: false,
+    winner,
+    winnerId,
+    positions: afterPositions,
+  };
+}
+
 exports.confirmMatchResult = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to confirm match result.');
@@ -909,199 +1126,38 @@ exports.confirmMatchResult = onCall(CALLABLE_OPTIONS, async (request) => {
       );
     }
 
-    let winner;
-    try {
-      winner = calculateMatchWinner(resultData.score);
-    } catch (error) {
-      throw new HttpsError('invalid-argument', error.message);
-    }
-
-    const rankingDocsByPlayerId = new Map();
-    const currentPositions = {};
-    for (const doc of rankingsSnapshot.docs) {
-      const position = doc.data().position;
-      if (!Number.isInteger(position)) {
-        throw new HttpsError(
-          'failed-precondition',
-          'The ladder has invalid positions. Reconcile it before confirming.',
-        );
-      }
-      const playerId = rankingPlayerId(doc);
-      if (currentPositions[playerId] !== undefined) {
-        throw new HttpsError(
-          'failed-precondition',
-          'Duplicate ranking entries were found. Reconcile the ladder first.',
-        );
-      }
-      currentPositions[playerId] = position;
-      rankingDocsByPlayerId.set(playerId, doc);
-    }
-
-    if (
-      !rankingDocsByPlayerId.has(challengeData.challengerId) ||
-      !rankingDocsByPlayerId.has(challengeData.challengedId)
-    ) {
-      throw new HttpsError(
-        'failed-precondition',
-        'Both match participants must have ladder ranking entries.',
-      );
-    }
-
-    let newPositions;
-    try {
-      newPositions = calculateNewRankings({
-        currentPositions,
-        challengerId: challengeData.challengerId,
-        challengedId: challengeData.challengedId,
-        challengeType: challengeData.type,
-        winner,
-      });
-    } catch (error) {
-      throw new HttpsError('failed-precondition', error.message);
-    }
-
-    const winnerId =
-      winner === 'challenger'
-        ? challengeData.challengerId
-        : challengeData.challengedId;
-    const beforePositions = {
-      [challengeData.challengerId]:
-        currentPositions[challengeData.challengerId],
-      [challengeData.challengedId]:
-        currentPositions[challengeData.challengedId],
-    };
-    const afterPositions = {
-      [challengeData.challengerId]: newPositions[challengeData.challengerId],
-      [challengeData.challengedId]: newPositions[challengeData.challengedId],
-    };
-
-    for (const [playerId, nextPos] of Object.entries(newPositions)) {
-      const doc = rankingDocsByPlayerId.get(playerId);
-      if (!doc) {
-        continue;
-      }
-      const previous = doc.data();
-      if (nextPos === previous.position) {
-        continue;
-      }
-      transaction.update(doc.ref, {
-        position: nextPos,
-        previousPosition: previous.position,
-        effectiveAt: FieldValue.serverTimestamp(),
-        sourceResultId: resultId,
-        version: (Number.isInteger(previous.version) ? previous.version : 0) + 1,
-      });
-      recordRankingHistory(transaction, playerId, {
-        position: nextPos,
-        previousPosition: previous.position,
-        reason: 'match',
-        sourceId: resultId,
-      });
-    }
-
-    const challengerPlayerReference = firestore
-      .collection('players')
-      .doc(challengeData.challengerId);
-    const challengedPlayerReference = firestore
-      .collection('players')
-      .doc(challengeData.challengedId);
-
-    transaction.update(challengerPlayerReference, {
-      lastChallengeAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      ...(winnerId === challengeData.challengerId
-        ? { cooldownStartedAt: FieldValue.serverTimestamp() }
-        : {}),
-    });
-    transaction.update(challengedPlayerReference, {
-      lastChallengeAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      ...(winnerId === challengeData.challengedId
-        ? { cooldownStartedAt: FieldValue.serverTimestamp() }
-        : {}),
-    });
-
-    const revision = ladderStateSnapshot.exists
-      ? ladderStateSnapshot.data()?.revision ?? 0
-      : 0;
-    if (!Number.isInteger(revision) || revision < 0) {
-      throw new HttpsError(
-        'failed-precondition',
-        'Ladder state is invalid. Ask an administrator to reconcile it.',
-      );
-    }
-
-    transaction.update(resultReference, {
-      status: 'confirmed',
-      winnerSide: winner,
-      winnerId,
-      reviewedBy: reviewerId,
-      reviewedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-    transaction.update(challengeReference, {
-      status: 'completed',
-      completedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-    transaction.set(
+    return applyMatchOutcome(transaction, {
+      resultId,
+      resultReference,
+      resultData,
+      challengeReference,
+      challengeData,
+      rankingsSnapshot,
       ladderStateReference,
-      {
-        revision: revision + 1,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
-
-    const submitterNotification = firestore.collection('notifications').doc();
-    const reviewerNotification = firestore.collection('notifications').doc();
-    transaction.create(submitterNotification, {
-      recipientId: resultData.submittedBy,
-      type: 'matchResultConfirmed',
-      title: 'Result confirmed',
-      body: 'Your opponent confirmed the match score. The ladder has been updated.',
-      entityId: resultId,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    transaction.create(reviewerNotification, {
-      recipientId: reviewerId,
-      type: 'matchResultConfirmed',
-      title: 'Result recorded',
-      body: 'You confirmed the match score. The ladder has been updated.',
-      entityId: resultId,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-
-    transaction.create(auditReference, {
-      actorId: reviewerId,
+      ladderStateSnapshot,
+      auditReference,
+      reviewerId,
+      score: resultData.score,
       actorRole: 'player',
       eventType: 'matchResultConfirmed',
-      entityType: 'result',
-      entityId: resultId,
-      before: {
-        status: 'submitted',
-        positions: beforePositions,
-      },
-      after: {
-        status: 'confirmed',
-        winner,
-        winnerId,
-        score: resultData.score,
-        challengeId: resultData.challengeId,
-        positions: afterPositions,
-        cooldownStartedFor: winnerId,
-      },
-      reason: 'Opponent confirmed the match result; trusted ranking update applied.',
-      createdAt: FieldValue.serverTimestamp(),
+      beforeStatus: 'submitted',
+      auditReason:
+        'Opponent confirmed the match result; trusted ranking update applied.',
+      notifications: () => [
+        {
+          recipientId: resultData.submittedBy,
+          type: 'matchResultConfirmed',
+          title: 'Result confirmed',
+          body: 'Your opponent confirmed the match score. The ladder has been updated.',
+        },
+        {
+          recipientId: reviewerId,
+          type: 'matchResultConfirmed',
+          title: 'Result recorded',
+          body: 'You confirmed the match score. The ladder has been updated.',
+        },
+      ],
     });
-
-    return {
-      confirmed: true,
-      duplicate: false,
-      winner,
-      winnerId,
-      positions: afterPositions,
-    };
   });
 });
 
@@ -1467,4 +1523,162 @@ exports.deleteMyAccount = onCall(CALLABLE_OPTIONS, async (request) => {
 
   await getAuth().deleteUser(uid);
   return { deleted: true, rankingPositionKept: plan.keepAnonymisedPlayer };
+});
+
+// --- Disputes (ADR-023) -------------------------------------------------------
+
+// Tells every Admin when a player disputes a submitted score.
+exports.notifyAdminsOfDispute = onDocumentUpdated('results/{resultId}', async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after || before.status === 'disputed' || after.status !== 'disputed') {
+    return;
+  }
+  const admins = await firestore.collection('users').where('role', '==', 'admin').get();
+  const batch = firestore.batch();
+  for (const admin of admins.docs) {
+    batch.create(firestore.collection('notifications').doc(), {
+      recipientId: admin.id,
+      type: 'matchResultDisputed',
+      title: 'A match score was disputed',
+      body: `Score ${after.score} needs your decision in the Admin workspace.`,
+      entityId: event.params.resultId,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  await batch.commit();
+});
+
+// The Admin settles a disputed result: uphold or correct the score (the
+// normal trusted ranking update then applies), or void the match (no
+// ranking change). A written reason is required and audited.
+exports.resolveDisputedResult = onCall(CALLABLE_OPTIONS, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to resolve disputes.');
+  }
+  const adminId = request.auth.uid;
+  const adminSnapshot = await firestore.collection('users').doc(adminId).get();
+  if (adminSnapshot.data()?.role !== 'admin') {
+    throw new HttpsError('permission-denied', 'Only the Ladder Admin can resolve disputes.');
+  }
+  const { resultId } = request.data ?? {};
+  if (typeof resultId !== 'string' || resultId.trim().length === 0) {
+    throw new HttpsError('invalid-argument', 'A valid result ID is required.');
+  }
+  let decision;
+  try {
+    decision = validateDisputeDecision(request.data);
+  } catch (error) {
+    if (error instanceof DisputeDecisionError) {
+      throw new HttpsError('invalid-argument', error.message);
+    }
+    throw error;
+  }
+
+  const resultReference = firestore.collection('results').doc(resultId);
+  const auditReference = firestore.collection('auditEvents').doc();
+  const ladderStateReference = firestore.collection('system').doc('ladderState');
+
+  return firestore.runTransaction(async (transaction) => {
+    const resultSnapshot = await transaction.get(resultReference);
+    if (!resultSnapshot.exists) {
+      throw new HttpsError('not-found', 'Match result not found.');
+    }
+    const resultData = resultSnapshot.data();
+    if (resultData.status !== 'disputed') {
+      throw new HttpsError('failed-precondition', 'Only disputed results can be resolved.');
+    }
+    const challengeReference = firestore.collection('challenges').doc(resultData.challengeId);
+    const [challengeSnapshot, rankingsSnapshot, ladderStateSnapshot] = await Promise.all([
+      transaction.get(challengeReference),
+      transaction.get(firestore.collection('rankings')),
+      transaction.get(ladderStateReference),
+    ]);
+    if (!challengeSnapshot.exists) {
+      throw new HttpsError('not-found', 'Associated challenge not found.');
+    }
+    const challengeData = challengeSnapshot.data();
+    if (challengeData.status !== 'accepted') {
+      throw new HttpsError('failed-precondition', 'The challenge for this result is already closed.');
+    }
+    const players = [challengeData.challengerId, challengeData.challengedId];
+    const resolution = {
+      decision: decision.decision,
+      reason: decision.reason,
+      resolvedBy: adminId,
+      resolvedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (decision.decision === 'void') {
+      transaction.update(resultReference, {
+        status: 'voided',
+        resolution,
+        reviewedBy: adminId,
+        reviewedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      transaction.update(challengeReference, {
+        status: 'completed',
+        resultVoided: true,
+        completedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      for (const recipientId of players) {
+        transaction.create(firestore.collection('notifications').doc(), {
+          recipientId,
+          type: 'matchResultVoided',
+          title: 'Disputed match voided',
+          body: `The Admin voided the disputed match. Rankings are unchanged. Reason: ${decision.reason}`,
+          entityId: resultId,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      transaction.create(auditReference, {
+        actorId: adminId,
+        actorRole: 'admin',
+        eventType: 'disputeResolvedVoid',
+        entityType: 'result',
+        entityId: resultId,
+        before: { status: 'disputed', score: resultData.score },
+        after: { status: 'voided', challengeId: resultData.challengeId },
+        reason: decision.reason,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return { resolved: true, decision: 'void' };
+    }
+
+    const score = decision.correctedScore ?? resultData.score;
+    const outcome = applyMatchOutcome(transaction, {
+      resultId,
+      resultReference,
+      resultData,
+      challengeReference,
+      challengeData,
+      rankingsSnapshot,
+      ladderStateReference,
+      ladderStateSnapshot,
+      auditReference,
+      reviewerId: adminId,
+      score,
+      actorRole: 'admin',
+      eventType: decision.decision === 'correct' ? 'disputeResolvedCorrected' : 'disputeResolvedUpheld',
+      beforeStatus: 'disputed',
+      auditReason: decision.reason,
+      notifications: () => players.map((recipientId) => ({
+        recipientId,
+        type: 'matchResultResolved',
+        title: 'Dispute resolved',
+        body:
+          (decision.decision === 'correct'
+            ? `The Admin corrected the score to ${score}.`
+            : `The Admin upheld the score ${score}.`) +
+          ` The ladder has been updated. Reason: ${decision.reason}`,
+      })),
+      extraResultFields: {
+        resolution,
+        ...(decision.decision === 'correct' ? { originalScore: resultData.score } : {}),
+      },
+    });
+    return { resolved: true, decision: decision.decision, ...outcome };
+  });
 });
