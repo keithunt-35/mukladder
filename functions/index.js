@@ -4,6 +4,7 @@ const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { callableOptions } = require('./app_check');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const {
@@ -42,6 +43,7 @@ const {
 } = require('./reminder_plan');
 
 initializeApp();
+const CALLABLE_OPTIONS = callableOptions();
 const firestore = getFirestore();
 
 // Appends one entry to players/{playerId}/rankingHistory so players can see
@@ -80,7 +82,7 @@ function addAdminNotifications(transaction, adminSnapshot, notification) {
   }
 }
 
-exports.approvePlayerRegistration = onCall(async (request) => {
+exports.approvePlayerRegistration = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in as an Admin to continue.');
   }
@@ -294,9 +296,16 @@ exports.approvePlayerRegistration = onCall(async (request) => {
   return { approved: true, initialPosition: assignedPosition };
 });
 
-exports.requestToJoinLadder = onCall(async (request) => {
+exports.requestToJoinLadder = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to request ladder membership.');
+  }
+  if (request.auth.token?.email_verified !== true) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Verify your email address before requesting to join the ladder. ' +
+        'Open the link we emailed you, then try again.',
+    );
   }
 
   const userId = request.auth.uid;
@@ -391,7 +400,7 @@ exports.requestToJoinLadder = onCall(async (request) => {
   });
 });
 
-exports.reportLadderPayment = onCall(async (request) => {
+exports.reportLadderPayment = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to report your payment.');
   }
@@ -491,7 +500,7 @@ exports.reportLadderPayment = onCall(async (request) => {
   });
 });
 
-exports.addPlayerPoints = onCall(async (request) => {
+exports.addPlayerPoints = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in as an Admin to continue.');
   }
@@ -650,7 +659,7 @@ function toDateOrNull(value) {
 // Trusted challenge placement. Clients may not create challenge documents
 // directly; this function re-checks the ladder rules against server time and
 // the current rankings before writing.
-exports.createChallenge = onCall(async (request) => {
+exports.createChallenge = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to place a challenge.');
   }
@@ -732,7 +741,7 @@ exports.createChallenge = onCall(async (request) => {
 // Trusted match result submission. Enforces participation, the accepted
 // challenge state, the score format and the 8 p.m. match-day deadline using
 // server time, then notifies the opponent to confirm.
-exports.submitMatchResult = onCall(async (request) => {
+exports.submitMatchResult = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to submit a result.');
   }
@@ -825,7 +834,7 @@ exports.submitMatchResult = onCall(async (request) => {
   });
 });
 
-exports.confirmMatchResult = onCall(async (request) => {
+exports.confirmMatchResult = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to confirm match result.');
   }
@@ -1299,7 +1308,7 @@ exports.sendMatchReminders = onSchedule(
 
 // --- Admin announcements -----------------------------------------------------
 
-exports.sendAnnouncement = onCall(async (request) => {
+exports.sendAnnouncement = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to send announcements.');
   }
@@ -1371,7 +1380,7 @@ async function deleteInChunks(references) {
   }
 }
 
-exports.deleteMyAccount = onCall(async (request) => {
+exports.deleteMyAccount = onCall(CALLABLE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to delete your account.');
   }

@@ -202,6 +202,32 @@ async function positions() {
   );
   check("rules stop a user writing someone else's push token", otherToken.status === 403, `HTTP ${otherToken.status}`);
 
+  // --- Email verification ---------------------------------------------------
+  const signUp = await fetch(
+    'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake',
+    { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'unverified@mukladder.test', password: 'player123', returnSecureToken: true }) },
+  ).then((r) => r.json());
+  const unverified = { uid: signUp.localId, token: signUp.idToken };
+  await db.collection('users').doc(unverified.uid).set({
+    uid: unverified.uid, email: 'unverified@mukladder.test', displayName: 'Unverified',
+    role: 'player', status: 'active', registrationStatus: 'notRequested',
+    joinRequestStatus: 'notRequested', paymentStatus: 'pending',
+  });
+  await db.collection('players').doc(unverified.uid).set({
+    userId: unverified.uid, displayName: 'Unverified', active: false,
+    registrationStatus: 'notRequested', joinRequestStatus: 'notRequested', paymentStatus: 'pending',
+  });
+  const unverifiedJoin = await call(unverified, 'requestToJoinLadder', {});
+  check('an unverified email cannot request to join',
+    /Verify your email/.test(unverifiedJoin.error?.message ?? ''), unverifiedJoin.error?.message);
+  const { getAuth } = req('firebase-admin/auth');
+  await getAuth().updateUser(unverified.uid, { emailVerified: true });
+  const verifiedUser = await signIn('unverified@mukladder.test');
+  const verifiedJoin = await call(verifiedUser, 'requestToJoinLadder', {});
+  check('after verifying, the join request goes through',
+    !verifiedJoin.error, JSON.stringify(verifiedJoin.error ?? verifiedJoin.result));
+
   // --- Account deletion -----------------------------------------------------
   const blocked = await call(p2, 'deleteMyAccount', {});
   check('deletion is blocked while challenges are open',

@@ -48,3 +48,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Functions deployment settings (copy functions/.env.example)
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Android Gradle output
+android/build/

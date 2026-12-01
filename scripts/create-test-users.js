@@ -111,6 +111,8 @@ async function upsertUser(userData) {
       email: userData.email,
       password: userData.password,
       displayName: userData.displayName,
+      // Demo accounts are treated as verified; joining requires it.
+      emailVerified: true,
     });
     console.log(`Created Auth user: ${userData.email} (${userRecord.uid})`);
   } catch (error) {
@@ -118,6 +120,9 @@ async function upsertUser(userData) {
       throw error;
     }
     userRecord = await auth.getUserByEmail(userData.email);
+    if (!userRecord.emailVerified) {
+      userRecord = await auth.updateUser(userRecord.uid, { emailVerified: true });
+    }
     console.log(`Auth user exists: ${userData.email} (${userRecord.uid})`);
   }
 

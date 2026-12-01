@@ -366,3 +366,30 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   rule-based and server-side; no secrets in the repository.
 - **Trade-offs:** A "Former player" can hold a ladder slot until the Admin
   acts. Match records keep the anonymous user id for auditability.
+
+## ADR-021 — Firebase App Check (switchable enforcement) and email verification
+
+- **Date:** 2026-12-01
+- **Status:** Accepted; App Check enforcement off until the app is
+  registered for App Check
+- **Problem:** Anyone with the project's public config could call the
+  Cloud Functions from a script, and accounts could be created with
+  someone else's email address.
+- **Decision:**
+  - The app activates App Check with `firebase_app_check` (BSD-3-Clause):
+    Play Integrity / DeviceCheck in release builds, the debug provider in
+    debug builds. All callable functions use `enforceAppCheck` from
+    `ENFORCE_APP_CHECK` in `functions/.env` (git-ignored; template in
+    `functions/.env.example`), off by default. Firestore and Storage
+    enforcement are console switches, turned on at the same time.
+  - New accounts get a verification email. `requestToJoinLadder` refuses
+    users whose token is not `email_verified`; the membership card shows
+    "Verify your email to join" with *Resend email* and *I've verified*
+    (which reloads the user and refreshes the ID token). Existing
+    approved players are not affected.
+- **Reason:** Free Firebase features; enforcement cannot be switched on
+  before registration without locking every user out, so it is a
+  deploy-time setting rather than code.
+- **Trade-offs:** Play Integrity needs the final app ID and a Play Console
+  link. Until enforcement is on, App Check only collects metrics. The
+  verification gate applies to the join request only.

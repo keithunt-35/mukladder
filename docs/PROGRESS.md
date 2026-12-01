@@ -219,6 +219,19 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Tests: 5 Functions unit tests, 3 password-reset widget tests, 1 deletion
   widget test, 7 new smoke checks (31/31 pass); 97 Flutter tests pass.
 
+## App Check and email verification — 1 December 2026
+
+- App Check activated in the app (Play Integrity in release, debug
+  provider in debug). Callable enforcement follows `ENFORCE_APP_CHECK`
+  (off by default); verified on the emulator that token-less calls get
+  HTTP 401 when it is on (ADR-021).
+- New accounts get a verification email; the join request needs a verified
+  email (server-checked). Membership card offers *Resend email* and *I've
+  verified*. Seed accounts are created verified.
+- Tests: App Check option unit test, unverified-player widget test,
+  2 emulator checks for the join gate; 98 Flutter, 52 Functions and 38
+  rules tests pass.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
@@ -235,6 +248,9 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - The app ID is still `com.example.mukladder`; Google Play needs a new one
   registered in Firebase (owner action, `docs/RELEASE.md`).
 - No privacy policy yet; required for the Play listing.
+- App Check enforcement is off until the app is registered for App Check.
+- `scripts/smoke-test-emulator.js` places real challenges, so it only
+  passes between 6 a.m. and 8 p.m. Kampala time (the placement window).
 
 ## Next
 

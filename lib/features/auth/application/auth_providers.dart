@@ -22,3 +22,10 @@ final currentUserProvider = Provider<AppUser?>((ref) {
       .watch(authStateProvider)
       .maybeWhen(data: (user) => user, orElse: () => null);
 });
+
+/// Whether the signed-in user's email is verified (always true in demo mode).
+final emailVerifiedProvider = FutureProvider<bool>((ref) {
+  final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+  if (userId == null) return false;
+  return ref.watch(authServiceProvider).refreshEmailVerified();
+});

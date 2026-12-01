@@ -27,4 +27,12 @@ abstract interface class AuthService {
   /// Permanently deletes the signed-in account through the server
   /// (`deleteMyAccount`), then signs out.
   Future<void> deleteAccount();
+
+  /// Sends (or re-sends) the verification email to the signed-in user.
+  Future<void> sendEmailVerification();
+
+  /// Reloads the signed-in user and reports whether their email is
+  /// verified. When it is, the ID token is refreshed so server functions
+  /// see `email_verified: true`.
+  Future<bool> refreshEmailVerified();
 }

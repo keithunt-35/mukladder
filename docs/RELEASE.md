@@ -44,7 +44,14 @@ flutter build appbundle --release
 Without `android/key.properties` the build warns and signs with the debug
 key; such a bundle cannot be uploaded.
 
-## 4. Play Console listing
+## 4. App Check
+
+After the app ID change, register the app for App Check (Play Integrity)
+in Firebase Console, then set `ENFORCE_APP_CHECK=true` in `functions/.env`
+(copy `functions/.env.example`), redeploy functions, and turn on
+enforcement for Firestore and Storage.
+
+## 5. Play Console listing
 
 - **Account deletion:** in-app under Profile → *Delete account*
   (`deleteMyAccount`). Play also asks for a web link where users can

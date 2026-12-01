@@ -32,6 +32,13 @@ Admin, native speakers, or a real phone.
   uses two: inactivity drops and one reminder job.
 - Repeat the smoke test on real phones, including push delivery.
 
+## 3a. Switch on App Check (owner action, after the app ID change)
+
+- Firebase Console → App Check: register the Android app with Play
+  Integrity (and add the debug token printed by debug builds).
+- Set `ENFORCE_APP_CHECK=true` in `functions/.env` and redeploy functions;
+  enforce App Check for Firestore and Storage in the console.
+
 ## 4. Confirm rule ambiguities with the Ladder Admin / lecturer
 
 - What happens to a ranked player's position when they delete their

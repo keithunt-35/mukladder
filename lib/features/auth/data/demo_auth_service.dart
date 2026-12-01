@@ -51,4 +51,10 @@ class DemoAuthService implements AuthService {
 
   @override
   Future<void> deleteAccount() async {}
+
+  @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<bool> refreshEmailVerified() async => true;
 }

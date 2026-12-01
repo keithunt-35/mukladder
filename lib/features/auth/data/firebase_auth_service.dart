@@ -1,7 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -134,6 +134,12 @@ class FirebaseAuthService implements AuthService {
     );
     final currentUser = credential.user!;
     await currentUser.updateDisplayName(displayName.trim());
+    // Joining the ladder requires a verified email (ADR-021).
+    unawaited(
+      currentUser.sendEmailVerification().catchError((Object error) {
+        debugPrint('Verification email not sent: $error');
+      }),
+    );
     final appUser = AppUser(
       id: currentUser.uid,
       displayName: currentUser.displayName ?? displayName.trim(),
@@ -260,6 +266,30 @@ class FirebaseAuthService implements AuthService {
       // Do not reveal whether an account exists for this address.
       if (error.code != 'user-not-found') rethrow;
     }
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw StateError('Sign in to verify your email.');
+    }
+    if (!user.emailVerified) {
+      await user.sendEmailVerification();
+    }
+  }
+
+  @override
+  Future<bool> refreshEmailVerified() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) return false;
+    await user.reload();
+    final refreshed = _firebaseAuth.currentUser;
+    final verified = refreshed?.emailVerified ?? false;
+    if (verified) {
+      await refreshed!.getIdToken(true);
+    }
+    return verified;
   }
 
   @override

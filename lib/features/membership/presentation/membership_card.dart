@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../application/membership_providers.dart';
 
@@ -59,6 +60,50 @@ class _MembershipCardState extends ConsumerState<MembershipCard> {
     }
   }
 
+  Future<void> _resendVerification() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(authServiceProvider).sendEmailVerification();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Verification email sent. Check your inbox and spam.'),
+        ),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (mounted) setState(() => _error = error.message ?? error.code);
+    } on StateError catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _checkVerification() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    ref.invalidate(emailVerifiedProvider);
+    try {
+      final verified = await ref.read(emailVerifiedProvider.future);
+      if (!verified && mounted) {
+        setState(
+          () => _error =
+              'Your email is not verified yet. Open the link in the email, '
+              'then try again.',
+        );
+      }
+    } on FirebaseException catch (error) {
+      if (mounted) setState(() => _error = error.message ?? error.code);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _reportPayment() async {
     final reference = _paymentReferenceController.text.trim();
     if (!RegExp(r'^[A-Za-z0-9-]{4,80}$').hasMatch(reference)) {
@@ -93,6 +138,11 @@ class _MembershipCardState extends ConsumerState<MembershipCard> {
   @override
   Widget build(BuildContext context) {
     final requestStatus = widget.user.joinRequestStatus;
+    // Unknown (loading or offline) counts as verified; the server checks too.
+    final emailVerified = ref
+        .watch(emailVerifiedProvider)
+        .maybeWhen(data: (verified) => verified, orElse: () => true);
+    final needsVerification = requestStatus == 'notRequested' && !emailVerified;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -163,6 +213,42 @@ class _MembershipCardState extends ConsumerState<MembershipCard> {
                 icon: const Icon(Icons.receipt_long_outlined),
                 label: Text(
                   _busy ? 'Submitting...' : 'I’ve paid — submit reference',
+                ),
+              ),
+            ] else if (needsVerification) ...[
+              const SizedBox(height: 20),
+              Card(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.mark_email_unread_outlined),
+                        title: Text('Verify your email to join'),
+                        subtitle: Text(
+                          'We sent a link to your email address. Open it, '
+                          'then come back and tap I’ve verified.',
+                        ),
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        children: [
+                          TextButton(
+                            onPressed: _busy ? null : _resendVerification,
+                            child: const Text('Resend email'),
+                          ),
+                          FilledButton(
+                            onPressed: _busy ? null : _checkVerification,
+                            child: const Text('I’ve verified'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ] else if (requestStatus == 'notRequested') ...[

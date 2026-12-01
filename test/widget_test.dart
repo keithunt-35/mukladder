@@ -172,6 +172,56 @@ void main() {
     expect(membershipRepository.paymentReferences, ['MTN-123456']);
   });
 
+  testWidgets('an unverified player must verify their email before joining', (
+    tester,
+  ) async {
+    final auth = _UnverifiedAuthService();
+    final membershipRepository = _MembershipApplicationRepositoryFake();
+    await tester.pumpWidget(
+      _testApp(
+        currentUserId: 'unverified-player',
+        registrationApproved: false,
+        membershipRepository: membershipRepository,
+        authService: auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ladderScroll = find.descendant(
+      of: find.byType(LadderScreen),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Verify your email to join'),
+      300,
+      scrollable: ladderScroll,
+    );
+    expect(find.text('Join Ladder'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('I’ve verified'),
+      100,
+      scrollable: ladderScroll,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Resend email'));
+    await tester.pumpAndSettle();
+    expect(auth.verificationEmailsSent, 1);
+
+    await tester.tap(find.text('I’ve verified'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not verified yet'), findsOneWidget);
+
+    auth.verified = true;
+    await tester.tap(find.text('I’ve verified'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Join Ladder'),
+      300,
+      scrollable: ladderScroll,
+    );
+    expect(find.text('Verify your email to join'), findsNothing);
+  });
+
   testWidgets('player waits for Admin verification after reporting payment', (
     tester,
   ) async {
@@ -1166,4 +1216,15 @@ class _DeletingAuthService extends DemoAuthService {
 
   @override
   Future<void> deleteAccount() async => deleted = true;
+}
+
+class _UnverifiedAuthService extends DemoAuthService {
+  bool verified = false;
+  int verificationEmailsSent = 0;
+
+  @override
+  Future<void> sendEmailVerification() async => verificationEmailsSent++;
+
+  @override
+  Future<bool> refreshEmailVerified() async => verified;
 }
