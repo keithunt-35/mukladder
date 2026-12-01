@@ -1,53 +1,55 @@
 # Next Steps
 
-## Current state — 11 November 2026
+## Current state — 1 December 2026
 
-Trusted match-result confirmation now updates rankings on the server. The
-remaining work is deployment, smoke testing and submission polish — not new
-core features.
+Rule-sensitive writes (challenge placement, result submission, result
+confirmation, rankings) now run in Cloud Functions, push notifications are
+wired, and the main screens have been refined. What remains needs the
+project owner, the Ladder Admin, or a working emulator / Firebase project.
 
-## 1. Deploy and smoke-test the ranking path (highest priority)
+## 1. Run locally on the Firebase Emulator (needs owner go-ahead)
 
-- Deploy Cloud Functions (`createChallenge`, `confirmMatchResult`, membership/points functions,
-  `applyInactivityDrops`) and updated `firestore.rules` to `mukladder-4351c`.
-- On two Android accounts: place Normal challenge → accept → submit score →
-  opponent confirms → verify ladder positions, winner cooldown stamp, audit
-  event and in-app notifications.
-- Confirm disputed scores still work and do **not** change rankings.
+- First `firebase emulators:start` downloads the emulator programs from
+  Google. Then seed with `node scripts/create-test-users.js`.
+- Smoke test on two accounts: challenge → accept → submit score on match
+  day → opponent confirms → ladder positions, movement arrows, cooldown,
+  notifications. Check a disputed score does **not** change rankings and a
+  late result is rejected.
 
-## 2. Confirm remaining rule ambiguities with Ladder Admin / lecturer
+## 2. Add emulator-backed tests
+
+- Firestore rules tests (deny direct challenge/result/ranking writes, push
+  token ownership) and callable tests for `createChallenge`,
+  `submitMatchResult` and `confirmMatchResult`. Candidate library:
+  `@firebase/rules-unit-testing` (Apache-2.0); record an ADR first.
+
+## 3. Deploy (owner action)
+
+- `firebase deploy --only functions,firestore:rules,storage` to
+  `mukladder-4351c`. Deploy rules and functions together: the new rules
+  deny direct challenge and result creation.
+- Repeat the smoke test on real phones, including push delivery.
+
+## 4. Confirm rule ambiguities with the Ladder Admin / lecturer
 
 - Obtain the MUK Ladder Rules, 2025 source document.
-- Confirm 2026/2027 applicability of placement windows, G.O.D. consequences and
-  Rule 10 inactivity (currently provisional: one drop per seven days).
-- Confirm Admin vs Treasurer override duties for disputed results and walkovers.
+- What happens when no result is submitted by 8 p.m., and walkovers /
+  unfinished matches (Rules 7–9); then automate them with a scheduled job.
+- G.O.D. consequences, alternative-date window, Rule 10 inactivity.
+- Admin vs Treasurer duties for disputes and walkovers; whether sign-in should
+  keep the explicit role selector (ADR-009).
 
-## 3. Stabilisation for the 26 November submission
+## 5. Submission and release
 
-- Tag a release-candidate build once the smoke test passes.
-- Write / rehearse the demo script: join → approve → challenge → result →
-  rank change → admin overview.
-- Finish report draft, architecture diagram and peer-evaluation forms.
-- Do **not** start stretch goals (court booking, SMS, payment gateway).
+- Tag a release candidate after the smoke test; rehearse the demo; finish the
+  report, architecture diagram and peer-evaluation forms; run usability
+  sessions with real players.
 
-## 4. Optional hardening if time remains
+## 6. Optional UI follow-ups
 
-- Emulator Suite tests for `confirmMatchResult` authorization and idempotency.
-- Scheduled enforcement of the 8 p.m. result cutoff.
-- FCM push for result-confirmed / cooldown-ended events (in-app notifications
-  already written on confirm).
-- Extract large screens from `lib/app/app.dart` into feature presentation files.
-
-## 5. UI refinement (after step 1: tokens, statuses, dates)
-
-- Ladder: podium for top 3, divider rows, inline "Challenge" pill for
-  eligible opponents, position movement arrows, pull-to-refresh, skeletons.
-- Challenge cards: Action needed / Upcoming / History tabs, one primary action,
-  visible response and result deadlines, set-by-set score entry.
-- Sign-in: remove the role selector, add password visibility and inline
-  validation.
-- Empty / error states, accessibility pass (semantics, 200% text scale).
-- Decide on a bundled typeface (ADR needed before adding font assets).
+- Bundled open-source typeface (for example Inter, SIL OFL) — needs an ADR
+  and the font files added as assets.
+- Friendly dates in profile match history; Admin dashboard stat tiles.
 
 ## Registration / membership notes (unchanged)
 

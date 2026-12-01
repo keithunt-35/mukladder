@@ -60,11 +60,18 @@ document changes.
   replacements to that authenticated owner and allow signed-in players to view
   ladder photos.
 - Cloud Functions are the authority for join/payment reports, registration
-  approval, manual points, initial ranking placement, and confirmed match
-  results (ranking mutation, winner cooldown stamp, participant
-  `lastChallengeAt`, in-app notifications and audit). A daily Kampala-time
-  scheduled job applies provisional Rule 10 inactivity drops. Result-deadline
-  auto-nullification and FCM fan-out from every state change remain incomplete.
+  approval, manual points, initial ranking placement, challenge placement
+  (`createChallenge`: position range, placement window, scheduling window,
+  winner cooldown), result submission (`submitMatchResult`: 8 p.m. match-day
+  deadline) and confirmed match results (ranking mutation with
+  `previousPosition`, winner cooldown stamp, participant `lastChallengeAt`,
+  in-app notifications and audit). A daily Kampala-time scheduled job applies
+  provisional Rule 10 inactivity drops. `deliverPushNotification` sends every
+  new in-app notification to the recipient's registered devices
+  (`users/{uid}/pushTokens`). Automatic handling of matches with no result
+  after the deadline (walkover / nullification) is pending rule confirmation.
+- Presentation code lives in `features/*/presentation`; shared UI (theme
+  tokens, status chips, date labels, empty states) lives in `lib/app`.
 - Firestore Security Rules enforce authentication, ownership and role
   boundaries.
 - Scheduled operations must be idempotent and safe to retry.

@@ -95,14 +95,33 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - Verification: `flutter analyze` clean, `flutter test` 46 passed,
   `npm test` 31 passed. Not yet run against the emulator or deployed.
 
+## Server rules, push and UI refinement — 1 December 2026
+
+- `submitMatchResult` callable enforces the 8 p.m. match-day deadline with
+  server time and notifies the opponent; client result creation is denied.
+- Push notifications: devices register FCM tokens under
+  `users/{uid}/pushTokens`; `deliverPushNotification` sends every new in-app
+  notification and prunes dead tokens. Tokens are removed before sign-out.
+- Split the 2,800-line `lib/app/app.dart` into per-feature presentation files.
+- Ladder: single-card standings, medal badges, inline "Challenge" button for
+  eligible opponents, weekly movement arrows (server stores
+  `previousPosition`), contextual hero line, pull-to-refresh and skeleton.
+- Challenges: "Needs your action / Upcoming / History" sections, opponent
+  names, visible deadlines, one primary action, set-by-set score entry.
+- Sign-in: inline field validation, show/hide password, autofill.
+- Shared `EmptyState` for empty and error screens; 200% text-scale test.
+- Verification: `flutter analyze` clean, `flutter test` 53 passed,
+  `npm test` 37 passed. Not yet run on a device, emulator or deployed project.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;
   Rule 10 inactivity remains provisional pending Admin confirmation.
 - Functions / rules still need deploy to the selected Firebase project and a
   live Android confirm → rank-change smoke test.
-- Automatic 8 p.m. result nullification and full FCM fan-out for every event
-  are not finished.
+- Matches with no result after the 8 p.m. deadline, and walkovers
+  (Rules 7–9), are not automated; the exact consequences need confirming.
+- Firestore rules and Cloud Functions have no emulator-backed tests yet.
 - Real-user usability sessions are not documented as completed.
 
 ## Next
