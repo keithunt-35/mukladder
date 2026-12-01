@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../app/app_brand.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../notifications/application/notification_providers.dart';
 import '../../players/data/firebase_profile_photo_repository.dart';
 import '../../players/presentation/player_avatar.dart';
@@ -30,6 +31,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   AppRole _signInRole = AppRole.player;
   bool _busy = false;
   String? _error;
+  String? _nameError;
+  String? _emailError;
+  String? _passwordError;
+  bool _showPassword = false;
   Uint8List? _selectedProfilePhoto;
   final _imagePicker = ImagePicker();
 
@@ -81,15 +86,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final displayName = _displayNameController.text.trim();
-    if (!email.contains('@') || password.length < 6) {
-      setState(
-        () => _error =
-            'Enter a valid email and a password of at least 6 characters.',
-      );
-      return;
-    }
-    if (_registering && displayName.isEmpty) {
-      setState(() => _error = 'Enter your display name.');
+    final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    setState(() {
+      _error = null;
+      _nameError = _registering && displayName.isEmpty
+          ? 'Enter your display name.'
+          : null;
+      _emailError = emailPattern.hasMatch(email)
+          ? null
+          : 'Enter a valid email address.';
+      _passwordError = password.length < 6
+          ? 'Use at least 6 characters.'
+          : null;
+    });
+    if (_nameError != null || _emailError != null || _passwordError != null) {
       return;
     }
     setState(() {
@@ -273,36 +283,119 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             TextField(
               controller: _displayNameController,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Display name'),
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.name],
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Display name',
+                errorText: _nameError,
+              ),
             ),
+            const SizedBox(height: AppSpacing.md),
           ],
-          TextField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email'),
-          ),
-          TextField(
-            controller: _passwordController,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Password'),
+          AutofillGroup(
+            child: Column(
+              children: [
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) {
+                    if (_emailError != null) setState(() => _emailError = null);
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    errorText: _emailError,
+                    prefixIcon: const Icon(Icons.mail_outline),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: !_showPassword,
+                  textInputAction: TextInputAction.done,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: [
+                    _registering
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
+                  ],
+                  onChanged: (_) {
+                    if (_passwordError != null) {
+                      setState(() => _passwordError = null);
+                    }
+                  },
+                  onSubmitted: (_) {
+                    if (!_busy) _submit();
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    errorText: _passwordError,
+                    helperText: _registering ? 'At least 6 characters' : null,
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      tooltip: _showPassword
+                          ? 'Hide password'
+                          : 'Show password',
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
+                      icon: Icon(
+                        _showPassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: AppSpacing.md),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  borderRadius: AppRadii.controlRadius,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           FilledButton(
             onPressed: _busy ? null : _submit,
-            child: Text(
-              _busy
-                  ? 'Please wait...'
-                  : _registering
-                  ? 'Create account'
-                  : 'Sign in',
-            ),
+            child: _busy
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_registering ? 'Create account' : 'Sign in'),
           ),
           TextButton(
             onPressed: _busy
@@ -311,6 +404,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     _registering = !_registering;
                     _signInRole = AppRole.player;
                     _error = null;
+                    _nameError = null;
+                    _emailError = null;
+                    _passwordError = null;
                   }),
             child: Text(
               _registering

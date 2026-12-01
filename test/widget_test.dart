@@ -59,6 +59,28 @@ void main() {
     expect(find.byType(Banner), findsNothing);
   });
 
+  testWidgets('ladder and challenges lay out at 200% text size', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: _testApp(challenges: [_incomingChallenge]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Challenges').last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Needs your action · 1'), findsOneWidget);
+
+    // The router is app-wide; return to the Ladder for later tests.
+    await tester.tap(find.text('Ladder').last);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('shows the player dashboard while registration is pending', (
     tester,
   ) async {

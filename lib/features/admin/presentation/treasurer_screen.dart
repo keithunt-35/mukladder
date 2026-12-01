@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/presentation/empty_state.dart';
+
 import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/status_chip.dart';
@@ -27,14 +29,24 @@ class TreasurerScreen extends ConsumerWidget {
       appBar: AppBar(title: const AppBrandLockup(compact: true)),
       body: ranking.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            const Center(child: Text('Unable to load payment overview.')),
+        error: (error, stackTrace) => Center(
+          child: EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: 'Unable to load payment overview',
+            message: 'Check your connection and try again.',
+            actionLabel: 'Retry',
+            onAction: () => ref.invalidate(rankingProvider),
+          ),
+        ),
         data: (entries) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Payment-status overview',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            Semantics(
+              header: true,
+              child: Text(
+                'Payment-status overview',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
             const SizedBox(height: 8),
             const Text(

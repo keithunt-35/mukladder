@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_brand.dart';
+import '../../../app/presentation/empty_state.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../application/notification_providers.dart';
 import '../domain/notification.dart';
 
@@ -15,12 +17,19 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(title: const AppBrandLockup(compact: true)),
       body: notifications.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            const Center(child: Text('Unable to load alerts.')),
+        error: (error, stackTrace) => Center(
+          child: EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: 'Unable to load alerts',
+            message: 'Check your connection and try again.',
+            actionLabel: 'Retry',
+            onAction: () => ref.invalidate(notificationsProvider),
+          ),
+        ),
         data: (snapshot) => snapshot.notifications.isEmpty
             ? _NotificationStateView(snapshot: snapshot)
             : ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpacing.page),
                 children: [
                   _NotificationSyncBanner(snapshot: snapshot),
                   for (final notification in snapshot.notifications)
@@ -40,11 +49,15 @@ class _NotificationStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         _NotificationSyncBanner(snapshot: snapshot),
-        const SizedBox(height: 24),
-        const Center(child: Text('No alerts yet.')),
+        const EmptyState(
+          icon: Icons.notifications_none,
+          title: 'No alerts yet',
+          message:
+              'Challenges, results and membership updates will show up here.',
+        ),
       ],
     );
   }
