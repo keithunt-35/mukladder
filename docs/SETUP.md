@@ -1,11 +1,21 @@
 # Development Setup
 
+This guide sets up a development machine, the local Firebase emulators and,
+for the project owner, the Firebase project itself.
+
 ## Prerequisites
 
-- Flutter 3.47.7 or a compatible newer Flutter SDK
-- Dart 3.13.5 supplied by Flutter
-- Android Studio or an Android SDK/emulator
-- Git
+| Tool | Version | Why |
+|---|---|---|
+| Flutter SDK | 3.47.7 (CI is pinned to this version) | the app (includes Dart 3.13) |
+| Android Studio + Android SDK | recent | building, emulators, devices |
+| Node.js | 22 | Cloud Functions, rules tests, scripts |
+| Java (JDK) | 21 or newer | Firebase emulators |
+| Firebase CLI | 15 or newer (`npm install -g firebase-tools`) | emulators and deployment |
+| Git | any | source control |
+
+On macOS without admin rights, Node can live in `~/.local/node` (add its
+`bin` folder to `PATH`).
 
 Verify the environment:
 
@@ -20,22 +30,63 @@ run the application.
 ## Local project
 
 1. Clone the repository and enter its root.
-2. Run `flutter pub get`.
-3. List available targets with `flutter devices`.
-4. Start an Android emulator or connect an approved development device.
-5. Run `flutter run` or `flutter run -d <device-id>`.
+2. Install dependencies:
 
-The Android app is connected to the development Firebase project. Sign in with
-an authorized project account or register a player account to use the app.
-Firebase configuration is checked into this workspace; never copy private
+   ```bash
+   flutter pub get          # also generates the translations (lib/l10n/generated)
+   (cd functions && npm ci)
+   (cd tests/rules && npm ci)
+   ```
+
+3. Start the emulators and seed demo data (next section).
+4. List devices with `flutter devices`, start an Android emulator or connect
+   a phone, and run `flutter run` (or `flutter run -d <device-id>`).
+
+Debug builds use the **local emulators** by default. To use the real
+`mukladder-4351c` project from a debug build, run with
+`--dart-define=USE_FIREBASE_EMULATOR=false`. Release builds always use the
+real project. Firebase configuration is checked in; never copy private
 credentials into the client or commit service-account files.
+
+## Local Firebase emulators
+
+```bash
+firebase emulators:start --project mukladder-4351c
+node scripts/create-test-users.js      # in a second terminal
+```
+
+| Service | Port |
+|---|---|
+| Emulator UI | 4000 |
+| Auth | 9099 |
+| Firestore | 8080 |
+| Functions | 5001 |
+| Storage | 9199 |
+
+The seed creates verified demo accounts (`admin@mukladder.test` /
+`admin123`, `treasurer@mukladder.test` / `treasurer123`,
+`player1…4@mukladder.test` and `pending@mukladder.test` / `player123`) and a
+small ladder. It is safe to rerun.
+
+The Android emulator reaches the computer at `10.0.2.2` automatically. For a
+physical phone: same Wi-Fi network, temporarily add `"host": "0.0.0.0"` to
+each emulator entry in `firebase.json` (do not commit it), find the
+computer's address (`ipconfig getifaddr en0` on macOS), then run
+`flutter run --dart-define=FIREBASE_EMULATOR_HOST=<address>`.
+
+The Functions emulator reads optional settings from `functions/.env.local`
+(git-ignored), for example `ENFORCE_APP_CHECK=true`. Scheduled jobs do not
+run on the emulator.
+
+If the emulator jars fail to download ("terminated"), download them again on
+a stable connection; the CLI caches them in `~/.cache/firebase/emulators`.
 
 The app and Android launcher use the same canonical image at
 `assets/brand/app_brand_mark.png`. Android's density-specific copies are in
 `android/app/src/main/res/mipmap-*/`; keep them generated from the canonical
 image so the home-screen icon matches the in-app logo.
 
-### Windows: Kotlin cache errors when project and Pub cache are on different drives
+## Windows: Kotlin cache errors when project and Pub cache are on different drives
 
 If Android builds fail with `this and base files have different roots` or
 `Could not close incremental caches`, put the Dart Pub cache on the same drive
@@ -55,28 +106,23 @@ failures on this setup; the first build may take longer.
 
 ## What to try
 
-1. Open **Ladder** to view the Firestore ranking feed. The development
-   collection currently starts with a 24-player Week 7 Day 5 seed.
-2. The screen refreshes when ranking documents change in Firestore.
-3. Open **Profile** to view the signed-in account. Authorized Admin and
-   Treasurer accounts see their role-specific workspace links.
-
-The seed is not recalculated by a trusted rules engine yet. The official rule
-document and a trusted backend are required before game results can update
-official positions.
+Sign in as `player4@mukladder.test` and challenge `player1`, sign in as
+`player1` to accept, then submit and confirm a score and watch the ladder
+change. The [user guide](USER_GUIDE.md) describes every screen; the
+[demo runbook](DEMO_RUNBOOK.md) is a ready-made presentation script.
 
 ## Local verification
 
-Run these commands from the project root:
-
 ```bash
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
-flutter build apk --debug
+(cd functions && npm test)
+(cd tests/rules && npm test)
+flutter build apk --debug      # build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-The generated debug APK is at
-`build/app/outputs/flutter-apk/app-debug.apk`.
+See [TESTING.md](TESTING.md) for the end-to-end scripts.
 
 ## Firebase configuration
 
@@ -105,9 +151,11 @@ project.
 
 ### What the implementation now does
 
-- Uses Firebase Auth, Firestore and Firebase Messaging.
+- Uses Firebase Auth, Firestore, Cloud Functions, Storage, Cloud Messaging
+  and App Check.
 - Initializes Firebase before the application starts.
-- Provides registration, login, logout and session restoration.
+- Provides registration (with email verification), login, password reset,
+  logout, account deletion and session restoration.
 - Routes newly registered players to the player dashboard with the Join Ladder
   workflow. Admin and Treasurer access remains owner-assigned in the trusted
   user profile; there is no shared Admin key in the app.
@@ -174,14 +222,13 @@ app does not initiate charges or validate settlement automatically. Do not
 send money to a number displayed in an unverified message. Real in-app
 collection requires an approved merchant account and a trusted server-side
 MTN MoMo integration/callback; never put merchant secrets in the Flutter app.
-The current membership alerts are stored in Firestore and shown live in the
-Admin workspace; they are not push notifications when the Admin is offline.
+Membership alerts are stored in Firestore, shown live in the Admin workspace
+and delivered as push notifications by `deliverPushNotification`.
 
-From the repository root, after selecting the intended Firebase project, deploy
-the approval function and Firestore rules with:
+From the repository root, deploy functions and rules together:
 
-```powershell
-firebase deploy --only functions,firestore:rules
+```bash
+firebase deploy --only functions,firestore:rules,storage --project mukladder-4351c
 ```
 
 Confirm the Functions runtime and any billing requirements in the Firebase
@@ -216,12 +263,6 @@ shareable links: anyone who obtains a URL may be able to view that image.
 Players should upload only photos they are comfortable displaying to other
 ladder users and with that link-access behavior.
 
-No Storage bucket was created and no rules were deployed as part of this code
-change.
-
-The Profile screen also shows the player's submitted match scores with their
-opponents and result states. The app does not calculate official ladder points
-from those scores.
 
 ### Required configuration artifacts
 
@@ -235,11 +276,12 @@ Firebase configuration is now present for the Android development project.
 The app initializes Firebase at startup and includes email/password
 registration, login, logout and session restoration.
 
-To deploy the checked-in Firestore rules after reviewing them:
+To deploy the checked-in rules after reviewing them (always together with
+the functions, because the rules deny the direct writes older app versions
+made):
 
 ```bash
-firebase use mukladder
-firebase deploy --only firestore:rules
+firebase deploy --only functions,firestore:rules,storage --project mukladder-4351c
 ```
 
 Do not deploy rules to a production project without explicit approval.

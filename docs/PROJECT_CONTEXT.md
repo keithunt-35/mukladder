@@ -35,41 +35,41 @@ stretch goals and must wait until essential workflows are stable.
 - Primary platform: Android
 - Team: Tugume Keith Kaganda, Niwamanya Joel, Moola Joseph
 
-## Current confirmed state (6 November 2026)
+## Current state (2 December 2026)
 
-Firebase Authentication, Firestore and FCM are configured in the Android app.
-The ladder screen reads ordered ranking documents from Firestore and now
-subscribes to ranking changes. The development Firestore currently contains a
-24-player seed snapshot; it is still data supplied as a starting point, not a
-ranking engine. Authentication and role-guarded Admin/Treasurer screens are
-present. New player accounts can request to join; Admins receive persistent
-in-app alerts. A player can submit an external MTN MoMo reference, which is a
-payment claim, not proof of settlement. An Admin must verify the payment
-externally, then approve and assign an initial position through the trusted
-backend. The MTN MoMo merchant account is not configured, so the app does not
-take or automatically verify payments. App activity timestamps use Firestore
-server time and refresh on sign-in, resume and while the app remains
-foregrounded. Registration also supports optional profile-photo uploads to
-Firebase Storage; the profile and ladder can display photos for players whose
-roster documents are linked to their Auth UID. Storage bucket setup and rules
-deployment remain owner actions.
-The player profile now reads submitted match scores, result status and
-opponents from Firestore; this is match-score history, not an authoritative
-ladder-point total.
+**Built and tested** (details in [PROGRESS.md](PROGRESS.md)):
 
-Pending player accounts open the player dashboard with the Join Ladder/payment
-workflow. The member directory and standings remain restricted to approved
-members. Admin/Treasurer roles are assigned by the project owner; the app does
-not use a shared client-side Admin key.
+- Accounts: sign-up with optional photo, email verification, sign-in with
+  role check, password reset, account deletion, language choice, first-launch
+  tour.
+- Membership: join request, external MTN MoMo payment reference (a claim),
+  Admin verification and placement at a chosen position.
+- Ladder: live standings with movement, search, sharing, player profiles
+  with ranking charts and head-to-head records.
+- Challenges and results: server-enforced placement (four places, 6 a.m.–8
+  p.m., one to three days ahead, two-day winner cooldown), match-day score
+  submission before 8 p.m., opponent confirmation, trusted ranking updates
+  with history and audit, calendar export.
+- Admin: dashboard tiles, membership queue, dispute decisions (uphold,
+  correct, void), announcements, invite QR code, manual points, CSV exports.
+  Treasurer: payment-status overview and export.
+- Notifications: in-app and push, scheduled match reminders.
+- Security: Firestore and Storage rules with tests, App Check in the app
+  (server enforcement switchable), no client ranking writes.
 
-The full official MUK Ladder Rules, 2025 document is not in the repository,
-and its applicability to the 2026 tournament is unconfirmed. Confirmed match results now update rankings through the trusted
-`confirmMatchResult` Cloud Function (with winner cooldown and audit). The
-provisional Dart ranking calculator remains for offline/demo tests only.
-Emulator Suite security tests and production deploy of the updated functions /
-Firestore rules are still outstanding. Firebase Android app configuration
-targets project `mukladder-4351c`. Do not treat undeployed local function code
-as live until the owner deploys it.
+**Not yet done:** testing on a physical phone, deployment to
+`mukladder-4351c`, Google Play release steps (app ID, upload key, App
+Check registration, privacy policy), native-speaker review of translations.
+
+**Open rule questions** (the official *MUK Ladder Rules, 2025* document is
+not in the repository and its 2026 applicability is unconfirmed): missing
+scores and walkovers (Rules 7–9), G.O.D. consequences, Rule 10 wording,
+dispute outcomes, departing players' positions, reminder times. See
+[RULES_TRACEABILITY.md](RULES_TRACEABILITY.md) and
+[NEXT_STEPS.md](NEXT_STEPS.md).
+
+The Admin and Treasurer roles are assigned by the project owner; the app
+has no shared Admin key.
 
 ## Working technology direction
 
@@ -77,5 +77,6 @@ as live until the owner deploys it.
 - Firebase Auth, Cloud Firestore, Cloud Functions and FCM
 - Firestore offline persistence initially
 - Pure Dart rule engine for independently testable business rules
-- State-management package and exact local-storage approach: unresolved;
-  see [DECISIONS.md](DECISIONS.md)
+- Riverpod for state, go_router for navigation, Firestore's cache for
+  offline use (no separate local database); see [DECISIONS.md](DECISIONS.md)
+- Free and open-source tools preferred wherever Firebase is not required

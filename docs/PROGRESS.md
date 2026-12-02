@@ -254,6 +254,21 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   (109 pass), and `scripts/smoke-test-disputes.js` (17/17 on the
   emulators, independent of the time of day).
 
+## Documentation overhaul — 2 December 2026
+
+- README rewritten: purpose, features by role, architecture diagrams,
+  repository layout, quick start with emulators and demo accounts, testing,
+  CI, deployment, configuration, security summary, status and a
+  documentation map.
+- New: `docs/USER_GUIDE.md` (every screen for players, Admin, Treasurer),
+  `docs/CLOUD_FUNCTIONS.md` (function reference), `docs/SECURITY.md`,
+  `docs/README.md` (index), `CONTRIBUTING.md`, and folder guides in
+  `functions/`, `tests/rules/`, `lib/`.
+- Rewritten or refreshed: `ARCHITECTURE.md`, `DATA_MODEL.md` (every
+  collection, field and state diagram), `TESTING.md` (test inventory),
+  `SETUP.md` (prerequisites and emulators), `PROJECT_CONTEXT.md` (current
+  state), `scripts/README.md`.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

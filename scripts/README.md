@@ -1,4 +1,25 @@
-# Emulator test scripts
+# Emulator scripts
+
+Node scripts for seeding the **local Firebase emulators** and checking the
+app end to end. They use `firebase-admin` from `functions/node_modules`
+(run `cd functions && npm ci` once). **Emulator-only: never point them at a
+real Firebase project.**
+
+| Script | Purpose |
+|---|---|
+| `create-test-users.js` | Verified demo accounts (Admin, Treasurer, four players, one pending) and a small ladder. Safe to rerun. |
+| `seed-real-mukladder-2026.js` | The 2026 season snapshot (25 players, scores, fixtures) for a realistic demo. |
+| `add-test-data.js` | Firestore-only ladder rows (no logins). |
+| `smoke-test-emulator.js` | 33 end-to-end checks: challenges, results, confirmation, rankings, history, cooldown, deadlines, rules denials, announcements, email verification, account deletion. Needs the 6 a.m.–8 p.m. Kampala placement window. |
+| `smoke-test-disputes.js` | 17 checks for the Admin dispute workflow and confirmation. Works at any time. |
+
+Each smoke script prints `PASS`/`FAIL` lines and exits non-zero on failure.
+The quickest way to run one is with throw-away emulators:
+
+```bash
+firebase emulators:exec --project mukladder-4351c --only auth,firestore,functions \
+  "node scripts/create-test-users.js && node scripts/smoke-test-emulator.js"
+```
 
 ## Start the Firebase Emulator Suite
 
