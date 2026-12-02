@@ -74,6 +74,12 @@ Admin, native speakers, or a real phone.
   3.50.1) and the Kotlin Gradle Plugin warning from the Firebase plugins;
   upgrade the Firebase plugins at the same time.
 
+## 6a. Beginner documentation
+
+- Add screenshots to `docs/START_HERE.md` once the app runs on a phone.
+- Add the APK download location or Play Store link to Step 1 once one
+  exists.
+
 ## 7. Translations, invites and intro
 
 - When the official rules are confirmed, re-check the onboarding wording in

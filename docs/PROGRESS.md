@@ -269,6 +269,14 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   `SETUP.md` (prerequisites and emulators), `PROJECT_CONTEXT.md` (current
   state), `scripts/README.md`.
 
+## Beginner "Start Here" guide — 2 December 2026
+
+- `docs/START_HERE.md`: what the ladder is, installing the APK (including
+  "unknown apps" permission), sign-up, email verification, joining, paying,
+  first challenge, score entry, confirmation, a troubleshooting table and a
+  glossary. Linked from the README, docs index and user guide.
+- Screenshots still to add once the app runs on a phone.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

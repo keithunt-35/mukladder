@@ -7,6 +7,7 @@ start. The documents below go deeper.
 
 | Document | Contents |
 |---|---|
+| [START_HERE.md](START_HERE.md) | **New players start here:** install, sign up, join, first challenge and score, troubleshooting, glossary |
 | [USER_GUIDE.md](USER_GUIDE.md) | Every screen for players, the Ladder Admin and the Treasurer; FAQ |
 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) | Step-by-step classroom demonstration on the emulators |
 

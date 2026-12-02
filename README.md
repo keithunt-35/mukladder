@@ -12,6 +12,10 @@ by trusted Firebase Cloud Functions, never by the phone alone.
 *BSE 3106 – Mobile Networks and Computing · Capstone project · Academic year
 2026/2027*
 
+> **Just want to use the app?** Read **[Start Here](docs/START_HERE.md)**, a
+> step-by-step guide for new players (no technical knowledge needed). The
+> rest of this page is for developers.
+
 [![CI](https://github.com/keithunt-35/mukladder/actions/workflows/ci.yml/badge.svg)](https://github.com/keithunt-35/mukladder/actions/workflows/ci.yml)
 · MIT licence · Flutter 3.47.7 · Firebase (`mukladder-4351c`)
 
@@ -378,6 +382,7 @@ what was built is [docs/PROGRESS.md](docs/PROGRESS.md).
 
 | Document | Read it to… |
 |---|---|
+| [docs/START_HERE.md](docs/START_HERE.md) | start using the app as a new player, step by step |
 | [docs/README.md](docs/README.md) | find any document quickly |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | learn every screen as a player, Admin or Treasurer |
 | [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) | understand the problem, roles and scope |

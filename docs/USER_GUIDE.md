@@ -1,5 +1,8 @@
 # MUKLadder User Guide
 
+**New to MUKLadder?** Read [Start Here](START_HERE.md) first: it walks a
+new player through installing, joining and playing a first match.
+
 This guide walks through every screen of MUKLadder for the three kinds of
 user: **players**, the **Ladder Admin** and the **Treasurer**. Times are
 Kampala time (EAT, UTC+3).
