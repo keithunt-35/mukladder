@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 
 /// One number on the Admin dashboard.
@@ -34,10 +36,10 @@ class AdminStatGrid extends StatelessWidget {
         final scale = MediaQuery.textScalerOf(context).scale(1);
         final columns = constraints.maxWidth < 320 || scale > 1.5 ? 1 : 2;
         final width =
-            (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
+            (constraints.maxWidth - AppSpacing.md * (columns - 1)) / columns;
         return Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.md,
           children: [
             for (final stat in stats)
               SizedBox(
@@ -61,46 +63,72 @@ class _StatTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final highlight = stat.needsAttention;
+    final (warningBackground, warningForeground) = toneColors(
+      context,
+      StatusTone.warning,
+    );
     return Card(
-      margin: EdgeInsets.zero,
-      color: highlight ? colors.primaryContainer : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.cardRadius,
+        side: BorderSide(
+          color: highlight ? warningForeground : colors.outlineVariant,
+          width: highlight ? 1.5 : 1,
+        ),
+      ),
       child: Semantics(
         container: true,
         label:
             '${stat.title}: ${stat.value}'
-            '${stat.caption == null ? '' : '. ${stat.caption}'}',
+            '${stat.caption == null ? '' : '. ${stat.caption}'}'
+            '${highlight ? '. Needs action' : ''}',
         excludeSemantics: true,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                stat.icon,
-                size: 20,
-                color: highlight ? colors.onPrimaryContainer : colors.primary,
+              Row(
+                children: [
+                  IconTile(
+                    icon: stat.icon,
+                    size: 36,
+                    tone: highlight ? StatusTone.warning : StatusTone.success,
+                  ),
+                  const Spacer(),
+                  if (highlight)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xxs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: warningBackground,
+                        borderRadius: AppRadii.pillRadius,
+                      ),
+                      child: Text(
+                        'To do',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: warningForeground,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 stat.value,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: highlight ? colors.onPrimaryContainer : null,
+                style: theme.textTheme.headlineLarge?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              Text(
-                stat.title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: highlight ? colors.onPrimaryContainer : null,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(stat.title, style: theme.textTheme.titleSmall),
               if (stat.caption != null)
                 Text(
                   stat.caption!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: highlight
-                        ? colors.onPrimaryContainer
-                        : colors.onSurfaceVariant,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
             ],

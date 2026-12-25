@@ -5,9 +5,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
+import '../../../app/presentation/empty_state.dart';
+import '../../../app/presentation/status_chip.dart';
+import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../../disputes/presentation/dispute_queue_card.dart';
@@ -45,55 +51,41 @@ class AdminScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Refresh admin overview',
             onPressed: () => ref.invalidate(adminOverviewProvider),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
           ),
+          IconButton(
+            tooltip: 'Your account',
+            onPressed: () => context.go('/profile'),
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: overview.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off_outlined, size: 40),
-                const SizedBox(height: 12),
-                const Text('Unable to load the admin overview.'),
-                const SizedBox(height: 12),
-                FilledButton.tonal(
-                  onPressed: () => ref.invalidate(adminOverviewProvider),
-                  child: const Text('Try again'),
-                ),
-              ],
-            ),
+          child: EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: 'Unable to load the admin overview.',
+            message: 'Check your connection and try again.',
+            actionLabel: 'Try again',
+            onAction: () => ref.invalidate(adminOverviewProvider),
           ),
         ),
         data: (data) => ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.xs,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
           children: [
-            Text(
-              'Tournament operations',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
+            const ScreenTitle(
+              title: 'Tournament operations',
+              subtitle:
+                  'A live overview of players, challenges, results, and '
+                  'activity.',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'A live overview of players, challenges, results, and activity.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const _AdminMembershipAlerts(),
-            const SizedBox(height: 12),
-            const AnnouncementCard(),
-            const InviteCard(),
-            const SizedBox(height: 12),
-            const _PendingRegistrationQueue(),
-            const SizedBox(height: 12),
-            const DisputeQueueCard(),
-            const SizedBox(height: 12),
             AdminStatGrid(
               stats: [
                 AdminStat(
@@ -132,24 +124,39 @@ class AdminScreen extends ConsumerWidget {
                   title: 'Audit events',
                   value: '${data.auditEvents}',
                   caption: 'Recorded activity',
-                  icon: Icons.history,
+                  icon: Icons.history_rounded,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.section),
+            const SectionHeader(
+              title: 'Needs attention',
+              subtitle: 'Work through these first.',
+            ),
+            const _AdminMembershipAlerts(),
+            const SizedBox(height: AppSpacing.md),
+            const _PendingRegistrationQueue(),
+            const SizedBox(height: AppSpacing.md),
+            const DisputeQueueCard(),
+            const SizedBox(height: AppSpacing.section),
+            const SectionHeader(
+              title: 'Reach members',
+              subtitle: 'Notices and invitations.',
+            ),
+            const AnnouncementCard(),
+            const SizedBox(height: AppSpacing.md),
+            const InviteCard(),
+            const SizedBox(height: AppSpacing.section),
             const _AdminPlayerPointsSection(),
-            const SizedBox(height: 12),
-            Card(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              child: const ListTile(
-                leading: Icon(Icons.lock_outline),
-                title: Text('Ladder positions remain protected'),
-                subtitle: Text(
+            const SizedBox(height: AppSpacing.lg),
+            const Callout(
+              icon: Icons.lock_outline_rounded,
+              tone: StatusTone.info,
+              title: 'Ladder positions remain protected',
+              message:
                   'Manual points are tracked separately and do not change '
                   'ladder positions. Match-result ranking decisions still '
                   'require confirmed rules and trusted backend workflows.',
-                ),
-              ),
             ),
           ],
         ),
@@ -166,13 +173,26 @@ class _AdminMembershipAlerts extends ConsumerWidget {
     final notifications = ref.watch(adminNotificationsProvider);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Membership alerts',
-              style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              children: [
+                const IconTile(
+                  icon: Icons.notifications_active_outlined,
+                  tone: StatusTone.warning,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Membership alerts',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             notifications.when(
@@ -184,7 +204,7 @@ class _AdminMembershipAlerts extends ConsumerWidget {
                 if (items.isEmpty) {
                   return const ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.notifications_none),
+                    leading: Icon(Icons.done_all_rounded),
                     title: Text('No new membership alerts'),
                   );
                 }
@@ -193,7 +213,7 @@ class _AdminMembershipAlerts extends ConsumerWidget {
                       .map(
                         (item) => ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.notifications_active),
+                          leading: const Icon(Icons.circle, size: 10),
                           title: Text(item.title),
                           subtitle: Text(item.body),
                           isThreeLine: true,
@@ -218,17 +238,33 @@ class _PendingRegistrationQueue extends ConsumerWidget {
     final pending = ref.watch(pendingRegistrationsProvider);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Pending registrations',
-              style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              children: [
+                const IconTile(
+                  icon: Icons.how_to_reg_outlined,
+                  tone: StatusTone.info,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Pending registrations',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Text(
+            const SizedBox(height: AppSpacing.sm),
+            Text(
               'Verify the UGX 40,000 payment, then assign an initial position.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             pending.when(
@@ -252,8 +288,9 @@ class _PendingRegistrationQueue extends ConsumerWidget {
                 if (registrations.isEmpty) {
                   return const ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.check_circle_outline),
+                    leading: Icon(Icons.check_circle_outline_rounded),
                     title: Text('No pending registrations'),
+                    subtitle: Text('New join requests will appear here.'),
                   );
                 }
                 return Column(
@@ -289,7 +326,12 @@ class _PendingRegistrationQueue extends ConsumerWidget {
                                   ),
                                   child: const Text('Review'),
                                 )
-                              : const Chip(label: Text('Awaiting payment')),
+                              : const StatusChip(
+                                  StatusLabel(
+                                    'Awaiting payment',
+                                    StatusTone.warning,
+                                  ),
+                                ),
                         ),
                       )
                       .toList(growable: false),
@@ -432,17 +474,33 @@ class _AdminPlayerPointsSection extends ConsumerWidget {
     final points = ref.watch(adminPlayerPointsProvider);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Player points',
-              style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              children: [
+                const IconTile(
+                  icon: Icons.stars_rounded,
+                  tone: StatusTone.success,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Player points',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Text(
+            const SizedBox(height: AppSpacing.sm),
+            Text(
               'View every player’s total or add an audited points adjustment.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             points.when(

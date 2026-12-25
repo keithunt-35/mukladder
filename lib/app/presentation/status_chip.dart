@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
 import 'status_labels.dart';
+import 'ui_kit.dart';
 
-/// Compact coloured status pill. Always shows text so status never depends
-/// on colour alone.
+/// Compact coloured status pill with a leading dot. Always shows text so
+/// status never depends on colour alone.
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
 
@@ -12,49 +13,41 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = _colorsFor(context, status.tone);
+    final (background, foreground) = toneColors(context, status.tone);
     return Semantics(
       label: 'Status: ${status.text}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
+          horizontal: AppSpacing.sm + AppSpacing.xxs,
           vertical: AppSpacing.xs,
         ),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: AppRadii.chipRadius,
+          borderRadius: AppRadii.pillRadius,
         ),
-        child: Text(
-          status.text,
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: foreground,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
+            Flexible(
+              child: Text(
+                status.text,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
       ),
     );
-  }
-
-  static (Color, Color) _colorsFor(BuildContext context, StatusTone tone) {
-    final colors = Theme.of(context).colorScheme;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return switch (tone) {
-      StatusTone.neutral => (
-        colors.surfaceContainerHighest,
-        colors.onSurfaceVariant,
-      ),
-      StatusTone.info => (
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
-      ),
-      StatusTone.success => (
-        colors.primaryContainer,
-        colors.onPrimaryContainer,
-      ),
-      StatusTone.warning =>
-        isLight
-            ? (AppColors.warningLight, AppColors.onWarningLight)
-            : (AppColors.warningDark, AppColors.onWarningDark),
-      StatusTone.danger => (colors.errorContainer, colors.onErrorContainer),
-    };
   }
 }

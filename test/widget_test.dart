@@ -266,6 +266,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
@@ -358,6 +359,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
@@ -462,7 +464,7 @@ void main() {
     await tester.pumpWidget(_testApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Challenge Opponent'));
+    await _tapVisible(tester, find.byTooltip('Challenge Opponent'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Normal challenge'));
     await tester.pumpAndSettle();
@@ -611,7 +613,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Incoming Normal challenge'), findsOneWidget);
-    await tester.tap(find.text('Accept'));
+    await _tapVisible(tester, find.text('Accept'));
     await tester.pumpAndSettle();
 
     expect(find.text('Challenge accepted.'), findsOneWidget);
@@ -635,7 +637,7 @@ void main() {
 
     await tester.tap(find.text('Challenges').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Submit result'));
+    await _tapVisible(tester, find.text('Submit result'));
     await tester.pumpAndSettle();
 
     final games = find.byType(TextField);
@@ -660,7 +662,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Confirm result'), findsOneWidget);
 
-    await tester.tap(find.text('Confirm'));
+    await _tapVisible(tester, find.text('Confirm'));
     await tester.pumpAndSettle();
 
     expect(find.text('Result: 4-6, 3-6'), findsOneWidget);
@@ -692,6 +694,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Language'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kiswahili'));
@@ -838,7 +841,7 @@ void main() {
     await tester.tap(find.text('Challenges').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add to calendar'));
+    await _tapVisible(tester, find.text('Add to calendar'));
     await tester.pump();
 
     expect(actions.calendarEntries, hasLength(1));
@@ -904,6 +907,7 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Open admin workspace'), 300);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Open admin workspace'));
     await tester.pumpAndSettle();
 
@@ -912,6 +916,21 @@ void main() {
       matching: find.byType(Scrollable),
     );
     expect(find.text('Tournament operations'), findsOneWidget);
+    // Key numbers come first on the dashboard.
+    expect(find.text('Active players'), findsOneWidget);
+    expect(find.text('22'), findsOneWidget);
+    expect(find.text('of 24 registered'), findsOneWidget);
+    expect(find.text('Payments to verify'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Matches this week'),
+      300,
+      scrollable: adminScrollable,
+    );
+    expect(find.text('Matches this week'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('Pending challenges'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    // Then the queues that need the Admin's attention.
     await tester.scrollUntilVisible(
       find.text('Membership alerts'),
       300,
@@ -922,6 +941,11 @@ void main() {
       find.textContaining('Review this player in the Admin workspace'),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.text('Pending registrations'),
+      300,
+      scrollable: adminScrollable,
+    );
     expect(find.text('Pending registrations'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('New Member'),
@@ -930,22 +954,6 @@ void main() {
     );
     expect(find.text('Review'), findsOneWidget);
     expect(find.textContaining('MTN-123456'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Active players'),
-      300,
-      scrollable: adminScrollable,
-    );
-    expect(find.text('22'), findsOneWidget);
-    expect(find.text('of 24 registered'), findsOneWidget);
-    expect(find.text('Payments to verify'), findsOneWidget);
-    expect(find.text('Matches this week'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Pending challenges'),
-      300,
-      scrollable: adminScrollable,
-    );
-    expect(find.text('3'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Player points'),
       300,
@@ -1302,4 +1310,12 @@ class _FixedRankingHistory implements RankingHistoryRepository {
 
   @override
   Future<List<RankingHistoryPoint>> getHistory(String playerId) async => points;
+}
+
+/// Scrolls [finder] into view and lets the scroll settle before tapping,
+/// so taps work wherever the target sits on the screen.
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
 }

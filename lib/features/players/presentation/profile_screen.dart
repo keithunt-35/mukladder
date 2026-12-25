@@ -11,6 +11,10 @@ import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/localization/app_locale.dart';
 import '../../../app/presentation/date_labels.dart';
+import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
+import '../../../app/theme/app_tokens.dart';
+import '../../ladder/application/ranking_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
@@ -61,75 +65,145 @@ class ProfileScreen extends ConsumerWidget {
       return const AuthenticationRequiredScreen();
     }
 
+    final strings = AppLocalizations.of(context);
+    final isRankedPlayer =
+        user.role == AppRole.player && user.registrationApproved;
+    final position = isRankedPlayer
+        ? ref
+              .watch(rankingProvider)
+              .maybeWhen(
+                data: (entries) {
+                  for (final entry in entries) {
+                    if (entry.player.id == user.id) return entry.position;
+                  }
+                  return null;
+                },
+                orElse: () => null,
+              )
+        : null;
+
     return Scaffold(
       appBar: AppBar(title: const AppBrandLockup(compact: true)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.xs,
+          AppSpacing.page,
+          AppSpacing.xxl,
+        ),
         children: [
-          const SizedBox(height: 12),
-          Center(child: _ProfilePhotoEditor(user: user)),
-          const SizedBox(height: 16),
-          Text(
-            user.displayName,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall,
+          BrandHero(
+            child: Column(
+              children: [
+                _ProfilePhotoEditor(user: user),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  user.displayName,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    HeroChip(
+                      icon: switch (user.role) {
+                        AppRole.admin => Icons.admin_panel_settings_outlined,
+                        AppRole.treasurer =>
+                          Icons.account_balance_wallet_outlined,
+                        AppRole.player => Icons.sports_tennis_rounded,
+                      },
+                      label: user.role.label,
+                    ),
+                    if (position != null)
+                      HeroChip(
+                        icon: Icons.leaderboard_rounded,
+                        label: '#$position on the ladder',
+                      ),
+                    if (user.role == AppRole.player &&
+                        !user.registrationApproved)
+                      const HeroChip(
+                        icon: Icons.hourglass_top_rounded,
+                        label: 'Awaiting approval',
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(user.role.label, textAlign: TextAlign.center),
-          const SizedBox(height: 24),
-          if (user.role == AppRole.player && user.registrationApproved) ...[
+          const SizedBox(height: AppSpacing.section),
+          if (isRankedPlayer) ...[
             PlayerStatsSection(userId: user.id),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.section),
             RankingHistoryCard(userId: user.id),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.section),
           ],
-          _PlayerMatchHistorySection(userId: user.id),
-          const SizedBox(height: 12),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.verified_user_outlined),
-              title: Text('Account'),
-              subtitle: Text('Signed in with your MUKLadder account.'),
-            ),
-          ),
-          if (user.role == AppRole.admin) ...[
-            const SizedBox(height: 12),
-            FilledButton.tonalIcon(
-              onPressed: () => context.go('/admin'),
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-              label: const Text('Open admin workspace'),
-            ),
+          if (user.role == AppRole.player) ...[
+            _PlayerMatchHistorySection(userId: user.id),
+            const SizedBox(height: AppSpacing.section),
           ],
-          if (user.role == AppRole.treasurer) ...[
-            const SizedBox(height: 12),
-            FilledButton.tonalIcon(
-              onPressed: () => context.go('/treasurer'),
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              label: const Text('Open treasurer workspace'),
-            ),
-          ],
-          const SizedBox(height: 12),
-          const _LanguageTile(),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('How the ladder works'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showHowTheLadderWorks(context),
-            ),
+          const SectionHeader(title: 'Settings'),
+          GroupedCard(
+            children: [
+              const GroupedTile(
+                icon: Icons.verified_user_outlined,
+                tone: StatusTone.success,
+                title: 'Account',
+                subtitle: 'Signed in with your MUKLadder account.',
+              ),
+              if (user.role == AppRole.admin)
+                GroupedTile(
+                  icon: Icons.admin_panel_settings_outlined,
+                  tone: StatusTone.info,
+                  title: 'Open admin workspace',
+                  subtitle: 'Registrations, disputes and announcements',
+                  onTap: () => context.go('/admin'),
+                ),
+              if (user.role == AppRole.treasurer)
+                GroupedTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  tone: StatusTone.info,
+                  title: 'Open treasurer workspace',
+                  subtitle: 'Payment status for every member',
+                  onTap: () => context.go('/treasurer'),
+                ),
+              const _LanguageTile(),
+              GroupedTile(
+                icon: Icons.menu_book_outlined,
+                title: 'How the ladder works',
+                subtitle: 'Challenges, results and positions in brief',
+                onTap: () => showHowTheLadderWorks(context),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          FilledButton.tonal(
-            onPressed: () => signOutAndForgetDevice(ref, user.id),
-            child: Text(AppLocalizations.of(context).signOut),
+          const SizedBox(height: AppSpacing.lg),
+          GroupedCard(
+            children: [
+              GroupedTile(
+                icon: Icons.logout_rounded,
+                title: strings.signOut,
+                onTap: () => signOutAndForgetDevice(ref, user.id),
+              ),
+              GroupedTile(
+                icon: Icons.delete_outline_rounded,
+                title: 'Delete account',
+                destructive: true,
+                onTap: () => _confirmDeleteAccount(context, ref),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: () => _confirmDeleteAccount(context, ref),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            'MUKLadder · Makerere University Tennis Ladder',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            child: const Text('Delete account'),
           ),
         ],
       ),
@@ -232,14 +306,11 @@ class _LanguageTile extends ConsumerWidget {
         : appLanguages
               .firstWhere((l) => l.$1.languageCode == selected.languageCode)
               .$2;
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.translate),
-        title: Text(strings.language),
-        subtitle: Text(current),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => _choose(context, ref, selected),
-      ),
+    return GroupedTile(
+      icon: Icons.translate_rounded,
+      title: strings.language,
+      subtitle: current,
+      onTap: () => _choose(context, ref, selected),
     );
   }
 
@@ -300,44 +371,57 @@ class _PlayerMatchHistorySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(playerMatchHistoryProvider(userId));
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Match history', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
+        const SectionHeader(title: 'Match history'),
         history.when(
           loading: () => const Card(
             child: Padding(
-              padding: EdgeInsets.all(20),
+              padding: EdgeInsets.all(AppSpacing.xl),
               child: Center(child: CircularProgressIndicator()),
             ),
           ),
           error: (error, _) => Card(
             child: ListTile(
-              leading: const Icon(Icons.error_outline),
+              leading: const IconTile(
+                icon: Icons.error_outline_rounded,
+                tone: StatusTone.danger,
+                size: 36,
+              ),
               title: const Text('Unable to load match history'),
               subtitle: Text(error.toString()),
               trailing: IconButton(
                 tooltip: 'Retry match history',
                 onPressed: () =>
                     ref.invalidate(playerMatchHistoryProvider(userId)),
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Icons.refresh_rounded),
               ),
             ),
           ),
           data: (entries) => entries.isEmpty
               ? const Card(
                   child: ListTile(
-                    leading: Icon(Icons.sports_tennis_outlined),
+                    leading: IconTile(
+                      icon: Icons.sports_tennis_outlined,
+                      tone: StatusTone.neutral,
+                      size: 36,
+                    ),
                     title: Text('No match history yet'),
                     subtitle: Text(
                       'Confirmed and submitted match scores will appear here.',
                     ),
                   ),
                 )
-              : Column(
-                  children: entries
-                      .map((entry) => _MatchHistoryCard(entry: entry))
-                      .toList(growable: false),
+              : Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < entries.length; i++) ...[
+                        if (i > 0) const Divider(indent: 68),
+                        _MatchHistoryRow(entry: entries[i]),
+                      ],
+                    ],
+                  ),
                 ),
         ),
       ],
@@ -345,31 +429,55 @@ class _PlayerMatchHistorySection extends ConsumerWidget {
   }
 }
 
-class _MatchHistoryCard extends StatelessWidget {
-  const _MatchHistoryCard({required this.entry});
+class _MatchHistoryRow extends StatelessWidget {
+  const _MatchHistoryRow({required this.entry});
 
   final PlayerMatchHistoryEntry entry;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final dateLabel = friendlyDay(entry.playedAt);
-    final outcome = switch (entry.viewerWon) {
-      true => 'Won · ',
-      false => 'Lost · ',
-      null => '',
+    final (letter, tone, outcome) = switch (entry.viewerWon) {
+      true => ('W', StatusTone.success, 'Won · '),
+      false => ('L', StatusTone.danger, 'Lost · '),
+      null => ('–', StatusTone.neutral, ''),
     };
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.sports_tennis_outlined),
-        title: Text('vs ${entry.opponentName}'),
-        subtitle: Text(
-          '${outcome}Score: ${entry.score} · ${entry.statusLabel} · '
-          '$dateLabel',
+    final (background, foreground) = toneColors(context, tone);
+    return ListTile(
+      leading: Container(
+        width: 36,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+        child: Text(
+          letter,
+          semanticsLabel: outcome.isEmpty ? null : outcome,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        isThreeLine: true,
-        trailing: Text(
+      ),
+      title: Text('vs ${entry.opponentName}'),
+      subtitle: Text(
+        '${outcome}Score: ${entry.score} · ${entry.statusLabel} · '
+        '$dateLabel',
+      ),
+      isThreeLine: true,
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xxs,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          borderRadius: AppRadii.pillRadius,
+        ),
+        child: Text(
           entry.challengeTypeLabel,
-          style: Theme.of(context).textTheme.labelSmall,
+          style: theme.textTheme.labelSmall,
         ),
       ),
     );
@@ -454,29 +562,61 @@ class _ProfilePhotoEditorState extends ConsumerState<_ProfilePhotoEditor> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        PlayerAvatar(
-          displayName: widget.user.displayName,
-          photoUrl: _photoUrl,
-          radius: 42,
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _choosePhoto,
-          icon: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.photo_camera_outlined),
-          label: Text(_busy ? 'Uploading...' : 'Change profile photo'),
+        Semantics(
+          button: true,
+          label: _busy ? 'Uploading profile photo' : 'Change profile photo',
+          excludeSemantics: true,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _busy ? null : _choosePhoto,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.accent, width: 2),
+                  ),
+                  child: PlayerAvatar(
+                    displayName: widget.user.displayName,
+                    photoUrl: _photoUrl,
+                    radius: 44,
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.brand, width: 3),
+                    ),
+                    child: _busy
+                        ? const Padding(
+                            padding: EdgeInsets.all(7),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.onAccent,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.photo_camera_rounded,
+                            size: 16,
+                            color: AppColors.onAccent,
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
+          const SizedBox(height: AppSpacing.md),
+          Callout(message: _error!, tone: StatusTone.danger),
         ],
       ],
     );

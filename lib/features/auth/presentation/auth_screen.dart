@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../app/app_brand.dart';
+import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../notifications/application/notification_providers.dart';
 import '../../players/data/firebase_profile_photo_repository.dart';
@@ -243,263 +245,369 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     };
   }
 
+  void _toggleMode() {
+    setState(() {
+      _registering = !_registering;
+      _signInRole = AppRole.player;
+      _error = null;
+      _notice = null;
+      _nameError = null;
+      _emailError = null;
+      _passwordError = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      appBar: AppBar(title: const AppBrandLockup(compact: true)),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const SizedBox(height: 24),
-          const Center(child: AppBrandMark(size: 84)),
-          const SizedBox(height: 20),
-          Text(
-            'Your ladder. Your game.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Sign in to follow rankings and manage your challenges.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 28),
-          if (!_registering) ...[
-            SegmentedButton<AppRole>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: AppRole.player, label: Text('Player')),
-                ButtonSegment(value: AppRole.admin, label: Text('Admin')),
-                ButtonSegment(
-                  value: AppRole.treasurer,
-                  label: Text('Treasurer'),
-                ),
-              ],
-              selected: {_signInRole},
-              onSelectionChanged: _busy
-                  ? null
-                  : (selection) {
-                      setState(() {
-                        _signInRole = selection.single;
-                        _error = null;
-                      });
-                    },
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Admin and Treasurer access must be assigned by the project '
-              'owner. The selected role is checked after sign-in.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (_registering) ...[
-            Center(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            BrandHero(
+              shadow: false,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(AppRadii.hero + 8),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                topInset + AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xxxl + AppSpacing.xl,
+              ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PlayerAvatar(
-                    displayName: _displayNameController.text,
-                    photoBytes: _selectedProfilePhoto,
-                    radius: 36,
+                  Row(
+                    children: [
+                      const AppBrandMark(size: 40),
+                      const SizedBox(width: AppSpacing.md),
+                      Text(
+                        'MUKLadder',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _pickSignupPhoto,
-                    icon: const Icon(Icons.add_a_photo_outlined),
-                    label: Text(
-                      _selectedProfilePhoto == null
-                          ? 'Add profile photo (optional)'
-                          : 'Change profile photo',
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text(
+                    'Your ladder.\nYour game.',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
                     ),
                   ),
-                  const Text('JPG image, up to 5 MB'),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    _registering
+                        ? 'Create your player account, then request to join '
+                              'the Makerere University tennis ladder.'
+                        : 'Sign in to follow rankings and manage your '
+                              'challenges.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.82),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _displayNameController,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              onChanged: (_) {
-                if (_nameError != null) setState(() => _nameError = null);
-              },
-              decoration: InputDecoration(
-                labelText: 'Display name',
-                errorText: _nameError,
+            Transform.translate(
+              offset: const Offset(0, -AppSpacing.xxxl),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadii.heroRadius,
+                    boxShadow: AppShadows.soft,
+                  ),
+                  child: Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadii.heroRadius,
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: _buildForm(context),
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          AutofillGroup(
-            child: Column(
-              children: [
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autocorrect: false,
-                  autofillHints: const [AutofillHints.email],
-                  onChanged: (_) {
-                    if (_emailError != null) setState(() => _emailError = null);
-                  },
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    errorText: _emailError,
-                    prefixIcon: const Icon(Icons.mail_outline),
-                  ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.xl,
+              ),
+              child: Text(
+                'Makerere University Tennis Ladder',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: !_showPassword,
-                  textInputAction: TextInputAction.done,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  autofillHints: [
-                    _registering
-                        ? AutofillHints.newPassword
-                        : AutofillHints.password,
-                  ],
-                  onChanged: (_) {
-                    if (_passwordError != null) {
-                      setState(() => _passwordError = null);
-                    }
-                  },
-                  onSubmitted: (_) {
-                    if (!_busy) _submit();
-                  },
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    errorText: _passwordError,
-                    helperText: _registering ? 'At least 6 characters' : null,
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      tooltip: _showPassword
-                          ? 'Hide password'
-                          : 'Show password',
-                      onPressed: () =>
-                          setState(() => _showPassword = !_showPassword),
-                      icon: Icon(
-                        _showPassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                      ),
-                    ),
-                  ),
-                ),
-                if (!_registering)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _busy ? null : _resetPassword,
-                      child: const Text('Forgot password?'),
-                    ),
-                  ),
-              ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            _registering ? 'Create your account' : 'Welcome back',
+            style: theme.textTheme.headlineSmall,
           ),
-          if (_notice != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  borderRadius: AppRadii.controlRadius,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.mark_email_read_outlined,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.onSecondaryContainer,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        _notice!,
-                        style: TextStyle(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSecondaryContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  borderRadius: AppRadii.controlRadius,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.onErrorContainer,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        _error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(_registering ? 'Create account' : 'Sign in'),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          _registering
+              ? 'It takes a minute. You can add a photo now or later.'
+              : 'Choose how you are signing in.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
           ),
-          TextButton(
-            onPressed: _busy
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        if (!_registering) ...[
+          SegmentedButton<AppRole>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: AppRole.player, label: Text('Player')),
+              ButtonSegment(value: AppRole.admin, label: Text('Admin')),
+              ButtonSegment(value: AppRole.treasurer, label: Text('Treasurer')),
+            ],
+            selected: {_signInRole},
+            onSelectionChanged: _busy
                 ? null
-                : () => setState(() {
-                    _registering = !_registering;
-                    _signInRole = AppRole.player;
-                    _error = null;
-                    _nameError = null;
-                    _emailError = null;
-                    _passwordError = null;
-                  }),
-            child: Text(
-              _registering
-                  ? 'Already have an account? Sign in'
-                  : 'New player? Create an account',
+                : (selection) {
+                    setState(() {
+                      _signInRole = selection.single;
+                      _error = null;
+                    });
+                  },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.shield_outlined,
+                  size: 16,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Admin and Treasurer access must be assigned by the project '
+                  'owner. The selected role is checked after sign-in.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+        if (_registering) ...[
+          Center(
+            child: Semantics(
+              button: true,
+              label: _selectedProfilePhoto == null
+                  ? 'Add profile photo (optional)'
+                  : 'Change profile photo',
+              excludeSemantics: true,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _busy ? null : _pickSignupPhoto,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    PlayerAvatar(
+                      displayName: _displayNameController.text,
+                      photoBytes: _selectedProfilePhoto,
+                      radius: 40,
+                    ),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        padding: const EdgeInsets.all(AppSpacing.xs + 2),
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colors.surfaceContainerLowest,
+                            width: 3,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.photo_camera_rounded,
+                          size: 16,
+                          color: colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(
+            onPressed: _busy ? null : _pickSignupPhoto,
+            child: Text(
+              _selectedProfilePhoto == null
+                  ? 'Add profile photo (optional)'
+                  : 'Change profile photo',
+            ),
+          ),
+          Text(
+            'JPG image, up to 5 MB',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          TextField(
+            controller: _displayNameController,
+            textInputAction: TextInputAction.next,
+            textCapitalization: TextCapitalization.words,
+            autofillHints: const [AutofillHints.name],
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            decoration: InputDecoration(
+              labelText: 'Display name',
+              errorText: _nameError,
+              prefixIcon: const Icon(Icons.badge_outlined),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.email],
+                onChanged: (_) {
+                  if (_emailError != null) setState(() => _emailError = null);
+                },
+                decoration: InputDecoration(
+                  labelText: 'Email',
+                  errorText: _emailError,
+                  prefixIcon: const Icon(Icons.mail_outline_rounded),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: _passwordController,
+                obscureText: !_showPassword,
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: [
+                  _registering
+                      ? AutofillHints.newPassword
+                      : AutofillHints.password,
+                ],
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                },
+                onSubmitted: (_) {
+                  if (!_busy) _submit();
+                },
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  errorText: _passwordError,
+                  helperText: _registering ? 'At least 6 characters' : null,
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: _showPassword ? 'Hide password' : 'Show password',
+                    onPressed: () =>
+                        setState(() => _showPassword = !_showPassword),
+                    icon: Icon(
+                      _showPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                ),
+              ),
+              if (!_registering)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _busy ? null : _resetPassword,
+                    child: const Text('Forgot password?'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_notice != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Callout(
+            message: _notice!,
+            icon: Icons.mark_email_read_outlined,
+            tone: StatusTone.success,
           ),
         ],
-      ),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Callout(message: _error!, tone: StatusTone.danger),
+        ],
+        SizedBox(height: _registering ? AppSpacing.xl : AppSpacing.lg),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: colors.onSurfaceVariant,
+                  ),
+                )
+              : Text(_registering ? 'Create account' : 'Sign in'),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton(
+          onPressed: _busy ? null : _toggleMode,
+          child: Text(
+            _registering
+                ? 'Already have an account? Sign in'
+                : 'New player? Create an account',
+          ),
+        ),
+      ],
     );
   }
 }

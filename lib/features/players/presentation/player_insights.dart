@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/presentation/date_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../ladder/application/ranking_providers.dart';
 import '../../results/application/result_providers.dart';
@@ -29,23 +30,36 @@ class PlayerStatsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your record', style: theme.textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
+        const SectionHeader(title: 'Your record'),
         Card(
-          margin: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    _StatTile(label: 'Played', value: '${stats.played}'),
-                    _StatTile(label: 'Won', value: '${stats.wins}'),
-                    _StatTile(label: 'Lost', value: '${stats.losses}'),
-                    _StatTile(label: 'Streak', value: stats.streakLabel),
-                  ],
+                IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      _StatTile(label: 'Played', value: '${stats.played}'),
+                      const VerticalDivider(width: 1),
+                      _StatTile(label: 'Won', value: '${stats.wins}'),
+                      const VerticalDivider(width: 1),
+                      _StatTile(label: 'Lost', value: '${stats.losses}'),
+                      const VerticalDivider(width: 1),
+                      _StatTile(label: 'Streak', value: stats.streakLabel),
+                    ],
+                  ),
                 ),
+                if (stats.winRate != null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  ClipRRect(
+                    borderRadius: AppRadii.pillRadius,
+                    child: LinearProgressIndicator(
+                      value: stats.winRate! / 100,
+                      minHeight: 8,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   stats.winRate == null
@@ -110,7 +124,8 @@ class _StatTile extends StatelessWidget {
             Text(
               value,
               style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             Text(
@@ -128,9 +143,17 @@ class _StatTile extends StatelessWidget {
 
 /// Line chart of the player's ladder position over time (#1 at the top).
 class RankingHistoryCard extends ConsumerWidget {
-  const RankingHistoryCard({required this.userId, super.key});
+  const RankingHistoryCard({
+    required this.userId,
+    this.isViewer = true,
+    super.key,
+  });
 
   final String userId;
+
+  /// Whether the chart belongs to the signed-in player ("You are #4")
+  /// or to someone else ("Currently #4").
+  final bool isViewer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -162,8 +185,11 @@ class RankingHistoryCard extends ConsumerWidget {
     final Widget body;
     if (points.length < 2) {
       body = Text(
-        'You are #${points.single.position}. Your chart grows as your '
-        'position changes.',
+        isViewer
+            ? 'You are #${points.single.position}. Your chart grows as your '
+                  'position changes.'
+            : 'Currently #${points.single.position}. The chart grows as '
+                  'their position changes.',
         style: theme.textTheme.bodyMedium,
       );
     } else {
@@ -180,10 +206,13 @@ class RankingHistoryCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Ranking history', style: theme.textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
+        SectionHeader(
+          title: 'Ranking history',
+          subtitle: isViewer
+              ? 'Your position after each change. #1 is at the top.'
+              : 'Position after each change. #1 is at the top.',
+        ),
         Card(
-          margin: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,
@@ -289,8 +318,25 @@ class _PositionChart extends StatelessWidget {
             isStepLineChart: true,
             color: colors.primary,
             barWidth: 3,
-            dotData: const FlDotData(show: true),
-            belowBarData: BarAreaData(show: false),
+            dotData: FlDotData(
+              getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+                radius: 4,
+                color: colors.surfaceContainerLowest,
+                strokeWidth: 2.5,
+                strokeColor: colors.primary,
+              ),
+            ),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  colors.primary.withValues(alpha: 0.18),
+                  colors.primary.withValues(alpha: 0),
+                ],
+              ),
+            ),
           ),
         ],
       ),

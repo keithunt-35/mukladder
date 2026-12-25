@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/date_labels.dart';
 import '../../../app/presentation/empty_state.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../ladder/application/ranking_providers.dart';
@@ -91,43 +92,80 @@ class _PlayerProfileBody extends ConsumerWidget {
         ? 'No recorded activity'
         : 'Active ${friendlyAgo(player.lastActivityAt!).toLowerCase()}';
 
+    final onHero = Colors.white.withValues(alpha: 0.8);
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.page),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.xs,
+        AppSpacing.page,
+        AppSpacing.xxl,
+      ),
       children: [
-        Center(
-          child: PlayerAvatar(
-            displayName: player.displayName,
-            photoUrl: player.photoUrl,
-            radius: 44,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          player.displayName,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          '#${entry.position} · $movementText · $activity',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        BrandHero(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.accent, width: 2),
+                ),
+                child: PlayerAvatar(
+                  displayName: player.displayName,
+                  photoUrl: player.photoUrl,
+                  radius: 44,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                player.displayName,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '#${entry.position} · $activity',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(color: onHero),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  HeroChip(
+                    icon: Icons.leaderboard_rounded,
+                    label: 'Position ${entry.position}',
+                  ),
+                  HeroChip(
+                    icon: movement > 0
+                        ? Icons.trending_up_rounded
+                        : movement < 0
+                        ? Icons.trending_down_rounded
+                        : Icons.trending_flat_rounded,
+                    label: movementText,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         if (isViewer) ...[
-          const SizedBox(height: AppSpacing.md),
-          Center(
-            child: FilledButton.tonal(
-              onPressed: () => context.go('/profile'),
-              child: const Text('This is you — open your profile'),
-            ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton.tonalIcon(
+            onPressed: () => context.go('/profile'),
+            icon: const Icon(Icons.person_rounded),
+            label: const Text('This is you — open your profile'),
           ),
         ],
-        const SizedBox(height: AppSpacing.xl),
-        RankingHistoryCard(userId: player.id),
+        const SizedBox(height: AppSpacing.section),
+        RankingHistoryCard(userId: player.id, isViewer: isViewer),
         if (!isViewer) ...[
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.section),
           _HeadToHeadSection(viewerId: viewerId, opponentId: player.id),
         ],
       ],
@@ -148,8 +186,7 @@ class _HeadToHeadSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('You vs this player', style: theme.textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
+        const SectionHeader(title: 'You vs this player'),
         history.when(
           loading: () => const Card(
             child: Padding(
@@ -177,7 +214,6 @@ class _HeadToHeadSection extends ConsumerWidget {
             }
             final stats = PlayerStats.fromHistory(matches);
             return Card(
-              margin: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(

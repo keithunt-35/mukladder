@@ -128,20 +128,13 @@ final GoRouter _router = GoRouter(
       builder: (context, state, navigationShell) {
         return AppShell(navigationShell: navigationShell);
       },
+      // Same order as the tabs in AppShell.
       branches: [
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/ladder',
               builder: (context, state) => const LadderScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/profile',
-              builder: (context, state) => const ProfileScreen(),
             ),
           ],
         ),
@@ -158,6 +151,14 @@ final GoRouter _router = GoRouter(
             GoRoute(
               path: '/notifications',
               builder: (context, state) => const NotificationsScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
             ),
           ],
         ),

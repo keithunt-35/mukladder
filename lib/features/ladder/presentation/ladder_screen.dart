@@ -10,6 +10,8 @@ import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/date_labels.dart';
 import '../../../app/presentation/empty_state.dart';
 import '../../../app/presentation/match_date_picker.dart';
+import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
@@ -101,7 +103,7 @@ class LadderScreen extends ConsumerWidget {
               when entries.isNotEmpty)
             IconButton(
               tooltip: 'Share standings',
-              icon: const Icon(Icons.share_outlined),
+              icon: const Icon(Icons.ios_share_rounded),
               onPressed: () => ref
                   .read(deviceActionsProvider)
                   .shareText(
@@ -117,20 +119,18 @@ class LadderScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
-            AppSpacing.sm,
+            AppSpacing.xs,
             AppSpacing.page,
-            AppSpacing.xl,
+            AppSpacing.xxl,
           ),
           children: [
             if (isPendingPlayer) ...[
-              Text(
-                'Player dashboard',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              const ScreenTitle(
+                title: 'Player dashboard',
+                subtitle: 'Finish joining to take your place on the ladder.',
               ),
-              const SizedBox(height: 12),
               MembershipCard(user: user),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.section),
             ],
             _LadderHero(
               displayName: user.displayName,
@@ -144,28 +144,36 @@ class LadderScreen extends ConsumerWidget {
               ),
               cooldownStartedAt: cooldownStartedAt,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.section),
             if (isPendingPlayer) ...[
               const Card(
-                child: ListTile(
-                  leading: Icon(Icons.lock_outline),
-                  title: Text('Member standings are for approved players'),
-                  subtitle: Text(
-                    'The member list and ladder standings will be available '
-                    'after an Admin approves your registration.',
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: ListTile(
+                    leading: IconTile(
+                      icon: Icons.lock_outline_rounded,
+                      tone: StatusTone.neutral,
+                    ),
+                    title: Text('Member standings are for approved players'),
+                    subtitle: Text(
+                      'The member list and ladder standings will be available '
+                      'after an Admin approves your registration.',
+                    ),
                   ),
                 ),
               ),
             ] else ...[
-              Semantics(
-                header: true,
-                child: Text(
-                  'Current standings',
-                  style: Theme.of(context).textTheme.titleLarge,
+              SectionHeader(
+                title: 'Current standings',
+                subtitle: ranking!.maybeWhen(
+                  data: (entries) => entries.isEmpty
+                      ? null
+                      : '${entries.length} players · tap a name to see '
+                            'their profile',
+                  orElse: () => null,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              ranking!.when(
+              ranking.when(
                 loading: () => const _RankingSkeleton(),
                 error: (error, stackTrace) => _RankingError(
                   onRetry: () => ref.invalidate(rankingProvider),
@@ -223,7 +231,15 @@ class _SearchableRankingState extends State<_SearchableRanking> {
           onChanged: (value) => setState(() => _query = value),
           decoration: InputDecoration(
             hintText: 'Search players',
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadii.controlRadius,
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
@@ -239,10 +255,14 @@ class _SearchableRankingState extends State<_SearchableRanking> {
         const SizedBox(height: AppSpacing.md),
         if (shown.isEmpty)
           Card(
-            margin: EdgeInsets.zero,
             child: ListTile(
-              leading: const Icon(Icons.search_off),
+              leading: const IconTile(
+                icon: Icons.search_off_rounded,
+                tone: StatusTone.neutral,
+                size: 36,
+              ),
               title: Text('No players match "${_query.trim()}"'),
+              subtitle: const Text('Check the spelling or try a first name.'),
             ),
           )
         else
@@ -277,12 +297,11 @@ class _RankingList extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentPosition = _positionOf(allEntries, currentUserId);
     return Card(
-      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var index = 0; index < entries.length; index++) ...[
-            if (index > 0) const Divider(),
+            if (index > 0) const Divider(indent: 72),
             _RankingRow(
               entry: entries[index],
               isCurrentPlayer: entries[index].player.id == currentUserId,
@@ -320,31 +339,72 @@ class _RankingList extends StatelessWidget {
                 AppSpacing.xl,
                 0,
                 AppSpacing.xl,
-                AppSpacing.sm,
+                AppSpacing.lg,
               ),
-              child: Text(
-                'Challenge ${entry.player.displayName}',
-                style: Theme.of(context).textTheme.titleLarge,
+              child: Row(
+                children: [
+                  PlayerAvatar(
+                    displayName: entry.player.displayName,
+                    photoUrl: entry.player.photoUrl,
+                    radius: 24,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Challenge ${entry.player.displayName}',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(
+                          'Currently #${entry.position} · choose a challenge '
+                          'type',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
             ListTile(
               enabled: normalAllowed,
-              leading: const Icon(Icons.sports_tennis),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+              ),
+              leading: IconTile(
+                icon: Icons.sports_tennis_rounded,
+                tone: normalAllowed ? StatusTone.success : StatusTone.neutral,
+              ),
               title: const Text('Normal challenge'),
               subtitle: Text(
                 normalAllowed
                     ? 'Win to take their position.'
                     : 'Only for players up to four places above you.',
               ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.pop(context, ChallengeType.normal),
             ),
             ListTile(
-              leading: const Icon(Icons.handshake_outlined),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+              ),
+              leading: const IconTile(
+                icon: Icons.handshake_outlined,
+                tone: StatusTone.info,
+              ),
               title: const Text('G.O.D. challenge'),
               subtitle: const Text('Needs their agreement to play.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.pop(context, ChallengeType.god),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.lg),
           ],
         ),
       ),
@@ -532,109 +592,95 @@ class _LadderHero extends StatelessWidget {
   final int? playerCount;
   final DateTime? cooldownStartedAt;
 
-  String? _statusLine(DateTime now) {
+  (IconData, String)? _status(DateTime now) {
     final cooldownEnds = cooldownStartedAt?.add(const Duration(days: 2));
     if (cooldownEnds != null && cooldownEnds.isAfter(now)) {
-      return 'Challenge cooldown ends ${friendlyDateTime(cooldownEnds, now: now)}';
+      return (
+        Icons.timer_outlined,
+        'Challenge cooldown ends ${friendlyDateTime(cooldownEnds, now: now)}',
+      );
     }
     final position = playerPosition;
     if (position == null) {
       return null;
     }
     if (position == 1) {
-      return 'You are at the top of the ladder.';
+      return (Icons.emoji_events_rounded, 'You are at the top of the ladder.');
     }
     final highest = position - 4 < 1 ? 1 : position - 4;
-    return highest == position - 1
-        ? 'You can challenge #$highest.'
-        : 'You can challenge #$highest to #${position - 1}.';
+    return (
+      Icons.bolt_rounded,
+      highest == position - 1
+          ? 'You can challenge #$highest.'
+          : 'You can challenge #$highest to #${position - 1}.',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final statusLine = _statusLine(DateTime.now());
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.heroRadius,
-        gradient: const LinearGradient(
-          colors: [AppColors.brand, AppColors.brandDeep],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.brand.withValues(alpha: 0.16),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+    final theme = Theme.of(context);
+    final status = _status(DateTime.now());
+    final onHero = Colors.white.withValues(alpha: 0.78);
+    return BrandHero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const AppBrandMark(size: 42),
-              const SizedBox(width: 12),
+              const AppBrandMark(size: 32),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   'MAKERERE UNIVERSITY',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: onHero,
+                    letterSpacing: 1.6,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.xl),
           Text(
             'Welcome back,',
-            style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+            style: theme.textTheme.bodyLarge?.copyWith(color: onHero),
           ),
           Text(
             displayName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: Colors.white,
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _HeroStat(
-                label: 'YOUR RANK',
-                value: playerPosition == null ? '—' : '#$playerPosition',
+              Expanded(
+                child: _HeroStat(
+                  label: 'YOUR RANK',
+                  value: playerPosition == null ? '—' : '#$playerPosition',
+                  large: true,
+                ),
               ),
-              const SizedBox(width: 28),
-              _HeroStat(
-                label: 'PLAYERS',
-                value: playerCount?.toString() ?? '—',
+              Container(
+                width: 1,
+                height: 44,
+                color: Colors.white.withValues(alpha: 0.2),
+              ),
+              const SizedBox(width: AppSpacing.xl),
+              Expanded(
+                child: _HeroStat(
+                  label: 'PLAYERS',
+                  value: playerCount?.toString() ?? '—',
+                ),
               ),
             ],
           ),
-          if (statusLine != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: AppRadii.controlRadius,
-              ),
-              child: Text(
-                statusLine,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+          if (status != null) ...[
+            const SizedBox(height: AppSpacing.xl),
+            HeroChip(icon: status.$1, label: status.$2),
           ],
         ],
       ),
@@ -643,30 +689,45 @@ class _LadderHero extends StatelessWidget {
 }
 
 class _HeroStat extends StatelessWidget {
-  const _HeroStat({required this.label, required this.value});
+  const _HeroStat({
+    required this.label,
+    required this.value,
+    this.large = false,
+  });
 
   final String label;
   final String value;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Colors.white.withValues(alpha: 0.85),
-            letterSpacing: 0.8,
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: Colors.white.withValues(alpha: 0.72),
+              letterSpacing: 1.2,
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            value,
+            style:
+                (large
+                        ? theme.textTheme.displaySmall
+                        : theme.textTheme.headlineMedium)
+                    ?.copyWith(
+                      color: large ? AppColors.accent : Colors.white,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -701,14 +762,21 @@ class _RankingRow extends StatelessWidget {
 
     return Material(
       color: isCurrentPlayer
-          ? colors.primaryContainer.withValues(alpha: 0.45)
+          ? colors.primaryContainer.withValues(alpha: 0.4)
           : Colors.transparent,
       child: InkWell(
         onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+        child: Container(
+          decoration: BoxDecoration(
+            border: isCurrentPlayer
+                ? Border(left: BorderSide(color: colors.primary, width: 4))
+                : null,
+          ),
+          padding: EdgeInsets.fromLTRB(
+            isCurrentPlayer ? AppSpacing.md : AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
           ),
           child: Row(
             children: [
@@ -732,23 +800,33 @@ class _RankingRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
+                              fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         if (isCurrentPlayer) ...[
                           const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            'You',
-                            style: theme.textTheme.labelMedium?.copyWith(
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xxs,
+                            ),
+                            decoration: BoxDecoration(
                               color: colors.primary,
-                              fontWeight: FontWeight.w700,
+                              borderRadius: AppRadii.pillRadius,
+                            ),
+                            child: Text(
+                              'You',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onPrimary,
+                              ),
                             ),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.xxs),
                     Row(
                       children: [
                         _MovementIndicator(movement: entry.recentMovement()),
@@ -774,6 +852,11 @@ class _RankingRow extends StatelessWidget {
                     onPressed: onChallenge,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(48, 40),
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.onPrimaryContainer,
+                      textStyle: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                       ),
@@ -785,7 +868,8 @@ class _RankingRow extends StatelessWidget {
                 IconButton(
                   tooltip: 'Challenge ${player.displayName}',
                   onPressed: onChallenge,
-                  icon: const Icon(Icons.more_horiz),
+                  color: colors.onSurfaceVariant,
+                  icon: const Icon(Icons.more_horiz_rounded),
                 ),
             ],
           ),
@@ -805,29 +889,36 @@ class _MovementIndicator extends StatelessWidget {
     if (movement == 0) {
       return const SizedBox.shrink();
     }
-    final colors = Theme.of(context).colorScheme;
     final up = movement > 0;
     final places = movement.abs();
-    final color = up ? colors.primary : colors.error;
+    final (background, foreground) = toneColors(
+      context,
+      up ? StatusTone.success : StatusTone.danger,
+    );
     return Semantics(
       label:
           '${up ? 'Up' : 'Down'} $places '
           '${places == 1 ? 'place' : 'places'} this week',
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Container(
+        margin: const EdgeInsets.only(right: AppSpacing.sm),
+        padding: const EdgeInsets.only(right: AppSpacing.xs + AppSpacing.xxs),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: AppRadii.pillRadius,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              up ? Icons.arrow_drop_up : Icons.arrow_drop_down,
-              size: 20,
-              color: color,
+              up ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
+              size: 18,
+              color: foreground,
             ),
             Text(
               '$places',
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.w800),
             ),
           ],
         ),
@@ -843,6 +934,7 @@ class _RankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final medal = switch (position) {
       1 => AppColors.gold,
       2 => AppColors.silver,
@@ -855,7 +947,7 @@ class _RankBadge extends StatelessWidget {
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w800,
         fontFeatures: const [FontFeature.tabularFigures()],
-        color: medal == null ? null : Colors.black87,
+        color: medal == null ? colors.onSurfaceVariant : Colors.black87,
       ),
     );
     return Semantics(
@@ -867,7 +959,21 @@ class _RankBadge extends StatelessWidget {
         child: medal == null
             ? Center(child: text)
             : DecoratedBox(
-                decoration: BoxDecoration(color: medal, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [Color.lerp(medal, Colors.white, 0.35)!, medal],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: medal.withValues(alpha: 0.45),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
                 child: Center(child: text),
               ),
       ),
@@ -880,37 +986,28 @@ class _RankingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shade = Theme.of(context).colorScheme.surfaceContainerHighest;
-    Widget bar(double width) => Container(
-      width: width,
-      height: 12,
-      decoration: BoxDecoration(
-        color: shade,
-        borderRadius: AppRadii.chipRadius,
-      ),
-    );
+    final shade = Theme.of(context).colorScheme.surfaceContainerHigh;
     return Semantics(
       label: 'Loading standings',
       child: Card(
-        margin: EdgeInsets.zero,
         child: Column(
           children: [
-            for (var index = 0; index < 5; index++) ...[
-              if (index > 0) const Divider(),
+            for (var index = 0; index < 6; index++) ...[
+              if (index > 0) const Divider(indent: 72),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(
                   children: [
-                    CircleAvatar(radius: 16, backgroundColor: shade),
+                    CircleAvatar(radius: 14, backgroundColor: shade),
                     const SizedBox(width: AppSpacing.md),
                     CircleAvatar(radius: 20, backgroundColor: shade),
                     const SizedBox(width: AppSpacing.md),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        bar(140),
+                        SkeletonBar(width: 120.0 + (index % 3) * 24),
                         const SizedBox(height: AppSpacing.sm),
-                        bar(90),
+                        const SkeletonBar(width: 80, height: 10),
                       ],
                     ),
                   ],

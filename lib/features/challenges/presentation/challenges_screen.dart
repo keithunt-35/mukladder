@@ -13,6 +13,7 @@ import '../../../app/presentation/empty_state.dart';
 import '../../../app/presentation/match_date_picker.dart';
 import '../../../app/presentation/status_chip.dart';
 import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../ladder/application/ranking_providers.dart';
@@ -115,11 +116,27 @@ class ChallengesScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.sm,
+                AppSpacing.xs,
                 AppSpacing.page,
-                AppSpacing.xl,
+                AppSpacing.xxl,
               ),
               children: [
+                const ScreenTitle(
+                  title: 'Your matches',
+                  subtitle:
+                      'Challenges you have sent and received, with what to '
+                      'do next.',
+                ),
+                if (!isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: _ChallengeSummary(
+                      actionNeeded:
+                          sections[ChallengeSection.actionNeeded]!.length,
+                      upcoming: sections[ChallengeSection.upcoming]!.length,
+                      history: sections[ChallengeSection.history]!.length,
+                    ),
+                  ),
                 if (isEmpty)
                   const EmptyState(
                     icon: Icons.sports_tennis,
@@ -137,6 +154,7 @@ class ChallengesScreen extends ConsumerWidget {
                         ChallengeSection.history => 'History',
                       },
                       count: sections[section]!.length,
+                      urgent: section == ChallengeSection.actionNeeded,
                     ),
                     for (final (challenge, result) in sections[section]!)
                       Padding(
@@ -346,28 +364,118 @@ String _nameFor(
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.count});
+  const _SectionHeader({
+    required this.title,
+    required this.count,
+    this.urgent = false,
+  });
 
   final String title;
   final int count;
+  final bool urgent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Semantics(
       header: true,
       child: Padding(
         padding: const EdgeInsets.only(
-          top: AppSpacing.lg,
-          bottom: AppSpacing.sm,
+          top: AppSpacing.xl,
+          bottom: AppSpacing.md,
         ),
-        child: Text(
-          '$title · $count',
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: urgent ? colors.error : colors.outline,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              '$title · $count',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: urgent ? colors.onSurface : colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Three counters at the top of the list: a quick read of the workload.
+class _ChallengeSummary extends StatelessWidget {
+  const _ChallengeSummary({
+    required this.actionNeeded,
+    required this.upcoming,
+    required this.history,
+  });
+
+  final int actionNeeded;
+  final int upcoming;
+  final int history;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(String label, int value, IconData icon, StatusTone tone) {
+      final theme = Theme.of(context);
+      return Expanded(
+        child: Semantics(
+          container: true,
+          label: '$label: $value',
+          excludeSemantics: true,
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconTile(icon: icon, tone: tone, size: 32),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '$value',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        tile(
+          'To do',
+          actionNeeded,
+          Icons.priority_high_rounded,
+          actionNeeded > 0 ? StatusTone.warning : StatusTone.neutral,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        tile('Upcoming', upcoming, Icons.event_rounded, StatusTone.info),
+        const SizedBox(width: AppSpacing.sm),
+        tile('Played', history, Icons.history_rounded, StatusTone.neutral),
+      ],
     );
   }
 }
@@ -429,36 +537,67 @@ class _ChallengeCard extends StatelessWidget {
           text: 'Result: ${result.score}',
           emphasised: true,
         ),
-      if (_deadline() case final deadline?)
-        _InfoLine(icon: Icons.schedule, text: deadline, highlight: true),
     ];
+    final deadline = _deadline();
 
     final calendarEntry = result == null
         ? MatchCalendarEntry.forChallenge(challenge, opponentName: opponentName)
         : null;
-    final actions = [
-      if (calendarEntry != null)
-        TextButton.icon(
-          onPressed: () => onAddToCalendar(calendarEntry),
-          icon: const Icon(Icons.event_available_outlined),
-          label: const Text('Add to calendar'),
-        ),
-      ..._actions(),
-    ];
+    final actions = _actions(context);
+    final isGod = challenge.type == ChallengeType.god;
 
     return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              0,
+            ),
+            child: Row(
               children: [
-                PlayerAvatar(
-                  displayName: opponentName,
-                  photoUrl: opponent?.photoUrl,
-                  radius: 20,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    PlayerAvatar(
+                      displayName: opponentName,
+                      photoUrl: opponent?.photoUrl,
+                      radius: 24,
+                    ),
+                    Positioned(
+                      right: -4,
+                      bottom: -4,
+                      child: Tooltip(
+                        message: isIncoming ? 'Incoming' : 'Outgoing',
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: isIncoming
+                                ? colors.tertiaryContainer
+                                : colors.primaryContainer,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: colors.surfaceContainerLowest,
+                              width: 2,
+                            ),
+                          ),
+                          child: Icon(
+                            isIncoming
+                                ? Icons.south_west_rounded
+                                : Icons.north_east_rounded,
+                            size: 12,
+                            color: isIncoming
+                                ? colors.onTertiaryContainer
+                                : colors.onPrimaryContainer,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -469,48 +608,106 @@ class _ChallengeCard extends StatelessWidget {
                         opponentName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      Text(
-                        '${isIncoming ? 'Incoming' : 'Outgoing'} '
-                        '${challenge.type.label} challenge',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Row(
+                        children: [
+                          Icon(
+                            isGod
+                                ? Icons.handshake_outlined
+                                : Icons.sports_tennis_rounded,
+                            size: 14,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Flexible(
+                            child: Text(
+                              '${isIncoming ? 'Incoming' : 'Outgoing'} '
+                              '${challenge.type.label} challenge',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      StatusChip(
+                        result != null
+                            ? resultStatusLabel(
+                                result.status,
+                                submittedByViewer:
+                                    result.submittedBy == currentUserId,
+                              )
+                            : challengeStatusLabel(
+                                challenge.status,
+                                isIncoming: isIncoming,
+                              ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                StatusChip(
-                  result != null
-                      ? resultStatusLabel(
-                          result.status,
-                          submittedByViewer:
-                              result.submittedBy == currentUserId,
-                        )
-                      : challengeStatusLabel(
-                          challenge.status,
-                          isIncoming: isIncoming,
-                        ),
-                ),
               ],
             ),
-            if (details.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              ...details,
-            ],
-            if (actions.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              Wrap(
+          ),
+          if (details.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                0,
+              ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: AppRadii.controlRadius,
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Column(children: details),
+            ),
+          if (deadline != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                0,
+              ),
+              child: Callout(message: deadline, tone: StatusTone.warning),
+            ),
+          if (actions.isNotEmpty || calendarEntry != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Wrap(
                 alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
-                children: actions,
+                children: [
+                  if (calendarEntry != null)
+                    TextButton.icon(
+                      onPressed: () => onAddToCalendar(calendarEntry),
+                      icon: const Icon(Icons.event_available_outlined),
+                      label: const Text('Add to calendar'),
+                    ),
+                  ...actions,
+                ],
               ),
-            ],
-          ],
-        ),
+            ),
+          ] else
+            const SizedBox(height: AppSpacing.lg),
+        ],
       ),
     );
   }
@@ -540,16 +737,19 @@ class _ChallengeCard extends StatelessWidget {
     return null;
   }
 
-  List<Widget> _actions() {
+  List<Widget> _actions(BuildContext context) {
     final isIncoming = challenge.challengedId == currentUserId;
     final result = this.result;
     if (isIncoming && challenge.status == ChallengeStatus.pending) {
       return [
         TextButton(
           onPressed: () => onRespond(ChallengeStatus.rejected),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
           child: const Text('Decline'),
         ),
-        TextButton(
+        OutlinedButton(
           onPressed: () => onRespond(ChallengeStatus.alternativeDateProposed),
           child: const Text('Propose new date'),
         ),
@@ -586,7 +786,7 @@ class _ChallengeCard extends StatelessWidget {
         result.status == ResultStatus.submitted &&
         result.submittedBy != currentUserId) {
       return [
-        TextButton(
+        OutlinedButton(
           onPressed: () => onTransitionResult(result, ResultStatus.disputed),
           child: const Text('Dispute'),
         ),
@@ -605,37 +805,37 @@ class _InfoLine extends StatelessWidget {
     required this.icon,
     required this.text,
     this.emphasised = false,
-    this.highlight = false,
   });
 
   final IconData icon;
   final String text;
   final bool emphasised;
-  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final color = highlight ? colors.primary : colors.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(
+            icon,
+            size: 18,
+            color: emphasised ? colors.primary : colors.onSurfaceVariant,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               text,
-              style:
-                  (emphasised
-                          ? theme.textTheme.titleSmall
-                          : theme.textTheme.bodyMedium)
-                      ?.copyWith(
-                        color: emphasised ? colors.onSurface : color,
-                        fontWeight: highlight ? FontWeight.w600 : null,
-                      ),
+              style: emphasised
+                  ? theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    )
+                  : theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurface,
+                    ),
             ),
           ),
         ],

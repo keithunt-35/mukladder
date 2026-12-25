@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/presentation/empty_state.dart';
 
@@ -7,6 +8,11 @@ import '../../../app/app_brand.dart';
 import '../../../app/presentation/access_screens.dart';
 import '../../../app/presentation/status_chip.dart';
 import '../../../app/presentation/status_labels.dart';
+import '../../../app/presentation/ui_kit.dart';
+import '../../../app/theme/app_tokens.dart';
+import '../../players/domain/player.dart';
+import '../../players/presentation/player_avatar.dart';
+import 'admin_summary_card.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../../exports/presentation/export_menu.dart';
@@ -29,8 +35,14 @@ class TreasurerScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const AppBrandLockup(compact: true),
-        actions: const [
-          ExportMenuButton(kinds: [ExportKind.standings]),
+        actions: [
+          const ExportMenuButton(kinds: [ExportKind.standings]),
+          IconButton(
+            tooltip: 'Your account',
+            onPressed: () => context.go('/profile'),
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: ranking.when(
@@ -44,34 +56,81 @@ class TreasurerScreen extends ConsumerWidget {
             onAction: () => ref.invalidate(rankingProvider),
           ),
         ),
-        data: (entries) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Payment-status overview',
-                style: Theme.of(context).textTheme.titleLarge,
+        data: (entries) {
+          int count(PaymentStatus status) => entries
+              .where((entry) => entry.player.paymentStatus == status)
+              .length;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xs,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            children: [
+              const ScreenTitle(
+                title: 'Payment-status overview',
+                subtitle:
+                    'Payment status is a flag only. Payment credentials and '
+                    'processing are not stored in MUKLadder.',
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Payment status is a flag only. Payment credentials and '
-              'processing are not stored in MUKLadder.',
-            ),
-            const SizedBox(height: 16),
-            ...entries.map(
-              (entry) => ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(entry.player.displayName),
-                subtitle: Text('Position ${entry.position}'),
-                trailing: StatusChip(
-                  paymentStatusLabel(entry.player.paymentStatus),
+              AdminStatGrid(
+                stats: [
+                  AdminStat(
+                    title: 'Paid',
+                    value: '${count(PaymentStatus.paid)}',
+                    caption: 'of ${entries.length} members',
+                    icon: Icons.verified_outlined,
+                  ),
+                  AdminStat(
+                    title: 'Pending',
+                    value: '${count(PaymentStatus.pending)}',
+                    caption: 'Waiting for verification',
+                    icon: Icons.hourglass_top_rounded,
+                    needsAttention: count(PaymentStatus.pending) > 0,
+                  ),
+                  AdminStat(
+                    title: 'Overdue',
+                    value: '${count(PaymentStatus.overdue)}',
+                    caption: 'Follow up with the player',
+                    icon: Icons.error_outline_rounded,
+                    needsAttention: count(PaymentStatus.overdue) > 0,
+                  ),
+                  AdminStat(
+                    title: 'Unknown',
+                    value: '${count(PaymentStatus.unknown)}',
+                    caption: 'No status recorded',
+                    icon: Icons.help_outline_rounded,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.section),
+              const SectionHeader(title: 'Members'),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < entries.length; i++) ...[
+                      if (i > 0) const Divider(indent: 72),
+                      ListTile(
+                        leading: PlayerAvatar(
+                          displayName: entries[i].player.displayName,
+                          photoUrl: entries[i].player.photoUrl,
+                          radius: 20,
+                        ),
+                        title: Text(entries[i].player.displayName),
+                        subtitle: Text('Position ${entries[i].position}'),
+                        trailing: StatusChip(
+                          paymentStatusLabel(entries[i].player.paymentStatus),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }

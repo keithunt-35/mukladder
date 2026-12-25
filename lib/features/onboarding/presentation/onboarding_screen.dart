@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_brand.dart';
+import '../../../app/presentation/ui_kit.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../application/onboarding_providers.dart';
 import '../domain/onboarding_pages.dart';
@@ -59,8 +60,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
+    final count = onboardingPages.length;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -87,42 +88,58 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _controller,
-                itemCount: onboardingPages.length,
+                itemCount: count,
                 onPageChanged: (page) => setState(() => _page = page),
-                itemBuilder: (context, index) =>
-                    _PageBody(page: onboardingPages[index]),
-              ),
-            ),
-            Semantics(
-              label: 'Page ${_page + 1} of ${onboardingPages.length}',
-              excludeSemantics: true,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < onboardingPages.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.all(AppSpacing.xs),
-                      width: i == _page ? 20 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: i == _page
-                            ? colors.primary
-                            : colors.outlineVariant,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                ],
+                itemBuilder: (context, index) => _PageBody(
+                  page: onboardingPages[index],
+                  step: index + 1,
+                  count: count,
+                ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.page),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _next,
-                  child: Text(_isLast ? 'Get started' : 'Next'),
-                ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.md,
+                AppSpacing.page,
+                AppSpacing.page,
+              ),
+              child: Row(
+                children: [
+                  Semantics(
+                    label: 'Page ${_page + 1} of $count',
+                    excludeSemantics: true,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          AnimatedContainer(
+                            duration: AppMotion.medium,
+                            curve: AppMotion.standard,
+                            margin: const EdgeInsets.only(right: AppSpacing.xs),
+                            width: i == _page ? 24 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: i == _page
+                                  ? colors.primary
+                                  : colors.outlineVariant,
+                              borderRadius: AppRadii.pillRadius,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: _next,
+                    iconAlignment: IconAlignment.end,
+                    icon: Icon(
+                      _isLast
+                          ? Icons.check_rounded
+                          : Icons.arrow_forward_rounded,
+                    ),
+                    label: Text(_isLast ? 'Get started' : 'Next'),
+                  ),
+                ],
               ),
             ),
           ],
@@ -133,9 +150,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _PageBody extends StatelessWidget {
-  const _PageBody({required this.page});
+  const _PageBody({
+    required this.page,
+    required this.step,
+    required this.count,
+  });
 
   final OnboardingPage page;
+  final int step;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -143,35 +166,62 @@ class _PageBody extends StatelessWidget {
     final colors = theme.colorScheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
+        horizontal: AppSpacing.page,
         vertical: AppSpacing.lg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: colors.primaryContainer,
-            child: Icon(page.icon, size: 36, color: colors.onPrimaryContainer),
+          BrandHero(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+            child: Center(
+              child: Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    width: 1.5,
+                  ),
+                ),
+                child: Icon(page.icon, size: 44, color: AppColors.accent),
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.xxl),
+          Text(
+            'STEP $step OF $count',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.primary,
+              letterSpacing: 1.4,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Semantics(
             header: true,
-            child: Text(page.title, style: theme.textTheme.headlineMedium),
+            child: Text(page.title, style: theme.textTheme.headlineLarge),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           for (final point in page.points)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    margin: const EdgeInsets.only(top: 1),
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
                     child: Icon(
-                      Icons.check_circle_outline,
-                      size: 20,
-                      color: colors.primary,
+                      Icons.check_rounded,
+                      size: 16,
+                      color: colors.onPrimaryContainer,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),

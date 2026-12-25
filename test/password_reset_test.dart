@@ -32,6 +32,8 @@ void main() {
   testWidgets('asks for an email before sending a reset link', (tester) async {
     final auth = await _pump(tester);
     await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
 
@@ -51,6 +53,8 @@ void main() {
       ' amina@example.test ',
     );
     await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
 
