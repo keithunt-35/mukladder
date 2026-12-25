@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (release and profile builds keep Android's default of
+     HTTPS only). The local Firebase Emulator Suite speaks plain HTTP, at
+     10.0.2.2 from the Android emulator or at the computer's LAN address
+     from a physical phone (FIREBASE_EMULATOR_HOST), so cleartext must be
+     allowed for any host. The real Firebase project is always HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

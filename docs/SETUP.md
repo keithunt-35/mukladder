@@ -38,9 +38,22 @@ run the application.
    (cd tests/rules && npm ci)
    ```
 
-3. Start the emulators and seed demo data (next section).
-4. List devices with `flutter devices`, start an Android emulator or connect
-   a phone, and run `flutter run` (or `flutter run -d <device-id>`).
+3. Create an Android virtual device once: Android Studio → Device Manager
+   → Create device (any recent Pixel with a Google Play or Google APIs
+   image; give it at least 2 GB of RAM).
+4. Run `node scripts/simulate.js`. It starts the Firebase emulators, seeds
+   the demo accounts, boots the Android emulator (or reuses a running one)
+   and runs the app on it. Use `--seed=season` for the 2026 season data,
+   `--seed=none` to keep what is there, `--avd=<name>` to pick a virtual
+   device and `--help` for the rest. Press `q` to quit.
+
+   To do the same by hand: start the emulators and seed them (next
+   section), then `flutter devices` and `flutter run -d <device-id>`.
+
+On a slow computer the first Android boot can take several minutes and may
+show "System UI isn't responding"; choose **Wait**. Closing other heavy
+programs helps, because the Android emulator, the Firebase emulators and
+the Gradle build all need memory at the same time.
 
 Debug builds use the **local emulators** by default. To use the real
 `mukladder-4351c` project from a debug build, run with

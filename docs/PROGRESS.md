@@ -277,6 +277,24 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   glossary. Linked from the README, docs index and user guide.
 - Screenshots still to add once the app runs on a phone.
 
+## One-step PC simulation — 25 December 2026
+- `scripts/simulate.js` (Node, no new dependencies): starts or reuses the
+  Firebase emulators, seeds demo or season data, boots or reuses an Android
+  virtual device, runs `flutter run`, and stops the Firebase emulators it
+  started on exit. Works on Windows, macOS and Linux.
+- Fixed: debug builds could not sign in against the emulators ("Cleartext
+  HTTP traffic to 10.0.2.2 not permitted"). Android blocks plain HTTP by
+  default and the emulators only speak HTTP. Added a debug-only
+  `network_security_config.xml` (`android/app/src/debug/`); release and
+  profile builds keep HTTPS only. The Node smoke tests never caught this
+  because they do not go through the Android app.
+- Verified on the Pixel_10a AVD (API 37.1, x86_64): cold start from nothing,
+  the reuse path with a running AVD, onboarding, and Admin sign-in showing
+  the seeded pending registration. `dart format`, `flutter analyze` (clean),
+  `flutter test` (109 passed), Functions `npm test` (55 passed).
+- On this Intel Mac the AVD is very slow while the Firebase emulators and
+  the Gradle build run (repeated "System UI isn't responding").
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

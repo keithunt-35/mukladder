@@ -14,6 +14,25 @@ real Firebase project.**
 | `smoke-test-disputes.js` | 17 checks for the Admin dispute workflow and confirmation. Works at any time. |
 
 Each smoke script prints `PASS`/`FAIL` lines and exits non-zero on failure.
+
+## Run the whole app on this computer
+
+`simulate.js` does every step below in one command: starts the Firebase
+emulators (or reuses running ones), seeds them, boots an Android virtual
+device (or reuses a running one) and runs `flutter run` on it.
+
+```bash
+node scripts/simulate.js                  # demo accounts (create-test-users.js)
+node scripts/simulate.js --seed=season    # seed-real-mukladder-2026.js
+node scripts/simulate.js --seed=none      # keep existing emulator data
+node scripts/simulate.js --avd=Pixel_10a  # pick the virtual device
+node scripts/simulate.js --device=emulator-5556
+node scripts/simulate.js -- --profile     # extra flutter run flags
+```
+
+Quitting the app (`q` or Ctrl+C) stops the Firebase emulators it started;
+the Android emulator stays open so the next run is faster. The Firebase
+emulator log is written to `build/simulate/firebase-emulators.log`.
 The quickest way to run one is with throw-away emulators:
 
 ```bash

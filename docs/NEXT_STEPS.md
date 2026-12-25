@@ -13,10 +13,14 @@ Admin, native speakers, or a real phone.
 
 ## 1. Try the app on a phone
 
-- Emulator smoke test passes (`node scripts/smoke-test-emulator.js`, 24
-  checks). Still to do: click through the app on a physical Android phone
-  against the emulators, including calendar, share sheet, CSV export, the
-  QR code (scan it with a second phone) and the language switch.
+- `node scripts/simulate.js` runs the app on an Android virtual device
+  against the emulators, and sign-in works there (cleartext fix, 25
+  December). Still to do: click through the player flows in the simulator
+  (challenge, score, confirm), then repeat on a physical Android phone,
+  including calendar, share sheet, CSV export, the QR code (scan it with a
+  second phone) and the language switch.
+- Physical phones on the LAN rely on the same debug-only cleartext config;
+  confirm sign-in works with `FIREBASE_EMULATOR_HOST`.
 
 ## 2. Optional: run the Functions smoke test in CI
 

@@ -251,6 +251,20 @@ Release builds always use the real project.
 The emulators give you a private copy of Auth, Firestore, Functions and
 Storage, with demo accounts, so nothing touches real data.
 
+**One step (Windows, macOS, Linux):** create an Android virtual device in
+Android Studio once (Device Manager), then from the repository root run
+
+```bash
+node scripts/simulate.js                 # demo accounts
+node scripts/simulate.js --seed=season   # 2026 season snapshot instead
+```
+
+It starts the Firebase emulators, seeds them, boots the Android emulator (or
+reuses a running one) and runs the app on it. Press `q` to quit; the
+Firebase emulators stop with it. `--help` lists the options.
+
+The same thing by hand:
+
 ```bash
 # 1. Start the emulators (UI at http://127.0.0.1:4000)
 firebase emulators:start --project mukladder-4351c
