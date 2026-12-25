@@ -131,9 +131,11 @@ At the bottom of the screen there are four tabs:
 | Tab | What it is for |
 |---|---|
 | **Ladder** | Your position and the full list of players |
-| **Profile** | Your photo, your results, your settings |
 | **Challenges** | Your matches: what to do now, what's coming, what's finished |
 | **Alerts** | Your notifications |
+| **Profile** | Your photo, your results, your settings |
+
+A red number on a tab means something is waiting for you there.
 
 Tap any player on the Ladder to see their profile and your record against
 them.

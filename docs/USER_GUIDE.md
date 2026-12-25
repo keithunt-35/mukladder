@@ -102,9 +102,13 @@ Until you are approved, the member list and standings are hidden.
 | Tab | Shows |
 |---|---|
 | **Ladder** | Your position and status, and the live standings |
-| **Profile** | Your record, ranking chart, match history and settings |
 | **Challenges** | Everything you need to act on, upcoming matches and history |
-| **Alerts** | Your notifications |
+| **Alerts** | Your notifications, grouped into Today and Earlier |
+| **Profile** | Your record, ranking chart, match history and settings |
+
+A red badge on **Challenges** counts the matches waiting for you (a reply,
+a score to submit or confirm); a badge on **Alerts** counts unread alerts.
+Tapping the tab you are already on returns to its first page.
 
 Admins and Treasurers also reach their workspace from **Profile**.
 

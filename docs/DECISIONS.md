@@ -442,3 +442,44 @@ Decisions are recorded here before they become hidden assumptions. Statuses:
   consistent.
 - **Trade-offs:** A void leaves both players free to challenge again under
   the normal rules; whether a replay is required is the Admin's call.
+
+## ADR-024 — Visual redesign and shared UI kit
+
+- **Date:** 2026-12-25
+- **Status:** Implemented
+- **Problem:** The lecturer found the interface plain. Screens mixed raw
+  `ListTile` cards, ad-hoc spacing and several heading styles; the most
+  important information (your rank, what to do next) did not stand out,
+  and the tab order put Profile before the daily tasks.
+- **Decision:**
+  - Tokens (`app_tokens.dart`): 4-point spacing scale with a 20 dp page
+    margin, larger radii, two shadow levels and motion durations.
+  - Theme (`app_theme.dart`): explicit Inter type scale, tabular figures
+    for positions, filled borderless inputs, 52 dp primary buttons,
+    pill-shaped navigation indicator, themed sheets, dialogs, snack bars
+    and segmented buttons, a tuned dark palette, and the Android
+    fade-forward page transition.
+  - Shared kit (`lib/app/presentation/ui_kit.dart`): `ScreenTitle`,
+    `SectionHeader`, `Callout`, `IconTile`, `GroupedCard`/`GroupedTile`,
+    `BrandHero` (green gradient with faint court lines), `HeroChip`,
+    `CountPill`, `SkeletonBar`. Status colours come from one
+    `toneColors` function.
+  - Screens: branded sign-in header with the form on a raised card;
+    ladder hero with the rank in lime; standings rows with a left accent
+    on your own row; challenge cards with a summary row, direction badge,
+    detail panel, deadline callout and a divided action bar; grouped
+    Alerts with unread markers; profile hero with the photo editor built
+    into the avatar and settings in grouped rows; Admin and Treasurer
+    dashboards with key numbers first; a Request → Pay → Approval
+    tracker on the membership card.
+  - Tabs reordered to Ladder, Challenges, Alerts, Profile (most frequent
+    task first, account last), with badges for pending actions and
+    unread alerts.
+- **Reason:** Consistent hierarchy, spacing and colour roles make the app
+  look finished and make the next action obvious (Material 3 guidance,
+  Nielsen's heuristics on visibility of status and consistency). One kit
+  keeps future screens consistent at no extra cost.
+- **Trade-offs:** No new dependencies or assets. Alert icons are chosen
+  from words in the alert text, because alerts have no type field. No
+  official rule or server behaviour changed; wording of rules is
+  unchanged.

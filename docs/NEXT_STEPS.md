@@ -22,6 +22,15 @@ Admin, native speakers, or a real phone.
 - Physical phones on the LAN rely on the same debug-only cleartext config;
   confirm sign-in works with `FIREBASE_EMULATOR_HOST`.
 
+## 1a. Design follow-ups (ADR-024)
+- Check dark mode and 200% text on a real phone (covered by a widget
+  test, not yet by eye).
+- Take screenshots of the redesigned screens for `docs/START_HERE.md` and
+  the report.
+- The Firestore ranking stream throws when a ranking document has no
+  `displayName` and no matching player (seen once with the season seed);
+  make `_fromDocument` tolerate it.
+
 ## 2. Optional: run the Functions smoke test in CI
 
 - Rules tests run in CI. `scripts/smoke-test-emulator.js` could also run in

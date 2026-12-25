@@ -295,6 +295,24 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
 - On this Intel Mac the AVD is very slow while the Firebase emulators and
   the Gradle build run (repeated "System UI isn't responding").
 
+## Visual redesign — 25 December 2026
+- New design system and shared UI kit (ADR-024): tokens, a full Inter type
+  scale, themed components and `lib/app/presentation/ui_kit.dart`.
+- Redesigned sign-in, onboarding, ladder, challenges, alerts, profile,
+  player profile, membership card, Admin and Treasurer screens.
+- Tabs are now Ladder, Challenges, Alerts, Profile, with a badge for
+  challenges waiting for you and for unread alerts.
+- Admin and Treasurer app bars gained an account button (they had no way
+  back to Profile except the system back gesture).
+- Checked on the Pixel_10a emulator with the 2026 season seed: sign-in,
+  ladder, player profile, profile, challenges, alerts and the Admin
+  dashboard. Fixed on the way: truncated opponent names on challenge
+  cards, misaligned hero numbers, "You are #2" shown on another player's
+  chart.
+- Tests: some widget tests now scroll a target into view before tapping
+  it (the new layouts are taller); the Admin test follows the new section
+  order. `flutter analyze` clean; 109 Flutter tests pass.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

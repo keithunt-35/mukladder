@@ -70,7 +70,7 @@ flowchart TB
 | File | Role |
 |---|---|
 | `app.dart` | `MukladderApp`: themes, language, localisation delegates, the onboarding gate, activity heartbeat (server timestamp on sign-in, resume and every five minutes), push-token registration, and the `GoRouter` |
-| `app_shell.dart` | bottom navigation (Ladder, Profile, Challenges, Alerts) and the offline banner |
+| `app_shell.dart` | bottom navigation (Ladder, Challenges, Alerts, Profile) with action and unread badges, and the offline banner |
 | `app_brand.dart` | logo lock-up |
 | `theme/` | design tokens (`AppColors`, `AppSpacing`, `AppRadii`) and light/dark Material 3 themes using Inter |
 | `presentation/` | shared widgets and helpers: status chips and labels, friendly dates, empty states, match-date picker, offline banner, sign-in/role-denied screens |
