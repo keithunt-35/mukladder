@@ -313,6 +313,18 @@ Phase 5 — Trusted ranking confirmation and Rule 10 prep (feature freeze window
   it (the new layouts are taller); the Admin test follows the new section
   order. `flutter analyze` clean; 109 Flutter tests pass.
 
+## New launcher icon — 26 December 2026
+- New icon: a tennis ball above a winner's podium on the brand green
+  gradient with faint court lines, matching the in-app hero cards.
+- Android 8+ now gets a proper adaptive icon (vector background,
+  foreground and monochrome layers), so it fits every launcher mask and
+  supports Android 13 themed icons; older Android uses regenerated PNGs.
+- `scripts/generate_icons.py` renders the legacy icons, the in-app logo and
+  a 512 px Google Play icon from `assets/brand/source/*.svg`.
+- Launcher label is now "MUKLadder" instead of "mukladder".
+- Checked on the Pixel_10a emulator (home screen and splash screen);
+  `flutter build apk --debug` succeeds.
+
 ## Known limitations and blockers
 
 - Official MUK Ladder Rules, 2025 source PDF is still not in the repository;

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour layer for Android 13+ themed icons. The launcher tints it,
+     so only the shape matters: podium blocks and an outlined ball. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,59H43.5V78H33V62A3,3 0,0 1,36 59ZM48,51H60A3,3 0,0 1,63 54V78H45V54A3,3 0,0 1,48 51ZM64.5,65H72A3,3 0,0 1,75 68V78H64.5Z" />
+    <path
+        android:pathData="M54,38m-9.5,0a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF" />
+    <group>
+        <clip-path android:pathData="M54,38m-10.5,0a10.5,10.5 0,1 1,21 0a10.5,10.5 0,1 1,-21 0" />
+        <path
+            android:pathData="M46.3,30.7Q52.6,38 46.3,45.3M61.7,30.7Q55.4,38 61.7,45.3"
+            android:strokeWidth="2"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

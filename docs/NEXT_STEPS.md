@@ -31,6 +31,12 @@ Admin, native speakers, or a real phone.
   `displayName` and no matching player (seen once with the season seed);
   make `_fromDocument` tolerate it.
 
+## 1a-2. Icon follow-ups
+- Use `assets/brand/play_store_icon.png` for the Play listing.
+- The iOS and web icons (`ios/Runner/Assets.xcassets`, `web/icons`) still
+  use the Flutter defaults; regenerate them from the same SVGs when those
+  platforms are set up.
+
 ## 1b. Firebase CLI 16
 - CI pins `firebase-tools@15` because CLI 16 (16 December 2026) needs
   Java 25 for the emulators and CI uses Java 21; the rules job failed from

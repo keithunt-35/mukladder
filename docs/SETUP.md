@@ -94,10 +94,15 @@ run on the emulator.
 If the emulator jars fail to download ("terminated"), download them again on
 a stable connection; the CLI caches them in `~/.cache/firebase/emulators`.
 
-The app and Android launcher use the same canonical image at
-`assets/brand/app_brand_mark.png`. Android's density-specific copies are in
-`android/app/src/main/res/mipmap-*/`; keep them generated from the canonical
-image so the home-screen icon matches the in-app logo.
+The icon is drawn from two SVG layers in `assets/brand/source/`
+(background and foreground, 108 × 108 dp adaptive-icon canvas, artwork inside
+the 66 dp safe zone). Android 8+ uses the adaptive vector icon
+(`res/mipmap-anydpi-v26/ic_launcher.xml` and `res/drawable-v26/`, including a
+monochrome layer for Android 13 themed icons). After changing the SVGs, update
+those vector drawables to match and run `python3 scripts/generate_icons.py`
+(needs `rsvg-convert`) to regenerate the legacy `mipmap-*/ic_launcher.png`
+files, the in-app logo `assets/brand/app_brand_mark.png` and the Google Play
+icon `assets/brand/play_store_icon.png`.
 
 ## Windows: Kotlin cache errors when project and Pub cache are on different drives
 

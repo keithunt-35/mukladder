@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Adaptive-icon foreground layer, 108 x 108 dp canvas. All artwork stays
+     inside the 66 dp safe circle centred on (54, 54) so no launcher mask
+     cuts it. A tennis ball above a winner's podium: the top of the ladder.
+     Keep in step with android/app/src/main/res/drawable/ic_launcher_foreground.xml. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <defs>
+    <clipPath id="ball">
+      <circle cx="54" cy="38" r="10.5"/>
+    </clipPath>
+  </defs>
+  <!-- Podium: second place left, first centre, third right. -->
+  <path fill="#FFFFFF" fill-opacity="0.72" d="M36 59H43.5V78H33V62A3 3 0 0 1 36 59Z"/>
+  <path fill="#FFFFFF" d="M48 51H60A3 3 0 0 1 63 54V78H45V54A3 3 0 0 1 48 51Z"/>
+  <path fill="#FFFFFF" fill-opacity="0.72" d="M64.5 65H72A3 3 0 0 1 75 68V78H64.5Z"/>
+  <!-- Ball with seams. -->
+  <circle cx="54" cy="38" r="10.5" fill="#D8F06A"/>
+  <g clip-path="url(#ball)" fill="none" stroke="#0B5D3B" stroke-width="1.9" stroke-linecap="round">
+    <path d="M46.3 30.7Q52.6 38 46.3 45.3"/>
+    <path d="M61.7 30.7Q55.4 38 61.7 45.3"/>
+  </g>
+</svg>
