@@ -31,6 +31,13 @@ Admin, native speakers, or a real phone.
   `displayName` and no matching player (seen once with the season seed);
   make `_fromDocument` tolerate it.
 
+## 1b. Firebase CLI 16
+- CI pins `firebase-tools@15` because CLI 16 (16 December 2026) needs
+  Java 25 for the emulators and CI uses Java 21; the rules job failed from
+  then until the pin. To upgrade, set `java-version: 25` and drop the pin
+  in `.github/workflows/ci.yml`, and raise the Java minimum in
+  `docs/SETUP.md` and the README.
+
 ## 2. Optional: run the Functions smoke test in CI
 
 - Rules tests run in CI. `scripts/smoke-test-emulator.js` could also run in
